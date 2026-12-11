@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '@/store/store';
-import { TaskDetail, parseTasks, type HiveTask } from './TasksKanban';
+import { parseTasks, type HiveTask } from './TasksKanban';
+import { TaskDetail } from './TaskDetail';
 
 /**
  * App-wide host for the task detail: whoever calls store.openTaskDetail(id) —
@@ -67,13 +68,22 @@ export function TaskDetailOverlay() {
     closeTaskDetail();
   };
 
+  // Questions are answered on the ASK ME tab, where the choices and the note field live.
+  const answer = () => {
+    useStore.getState().requestCommandCenterTab('human');
+    closeTaskDetail();
+  };
+
   return (
     <TaskDetail
       task={task}
       all={tasks}
       assigneeName={nameFor(task.assignee)}
       onMove={(s) => void move(s)}
+      nameFor={nameFor}
       onAssign={assign}
+      onAnswer={answer}
+      onOpenTask={(id) => useStore.getState().openTaskDetail(id)}
       onClose={closeTaskDetail}
     />
   );
