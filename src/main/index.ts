@@ -119,6 +119,9 @@ import { integrationList, type WebhookListInput } from '../shared/integrationLis
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
 import { agentSecretsRoute } from './agentSecrets';
+import { apiKeyAllowed, createVault } from './vault';
+import { CSV_MAX_BYTES } from '../shared/vaultCsv';
+import { randomUUID as vaultId } from 'node:crypto';
 import * as integrations from './integrations';
 import { appKeyFilesIn } from './sealedStore';
 import { CUSTOM_SECRET_PREFIX, customSecretNames, customSecretRef, secretNameProblem } from '../shared/customSecrets';
@@ -1387,7 +1390,12 @@ function agentSecretsRequest(workerId: string, route: 'list' | 'read', body: unk
     // A late copy of the agent's environment, so only a key sealed for that use opens: one
     // sealed for a connection's address is never handed to an agent (core/sealedSecrets.ts).
     getSecret: (ref) => integrations.getSecret(ref, { kind: 'env' }),
-    log: (event) => hive.appendLog({ ...event })
+    log: (event) => hive.appendLog({ ...event }),
+    customAllowed: (name) => {
+      const agentId = ptyToAgent.get(workerId) ?? workerId;
+      const refs = integrations.listSecretRefs();
+      return apiKeyAllowed(name, agentId, (ref) => integrations.getSecret(ref, { kind: 'app' }), (ref) => refs.includes(ref));
+    }
   });
 }
 
@@ -5188,6 +5196,36 @@ const keyCheck = keyCheckHandlers({
 });
 ipcMain.handle('integrations:keyCheck', () => keyCheck.list());
 ipcMain.handle('integrations:keyCheckAnswer', (_evt, payload: unknown) => keyCheck.answer(payload));
+// The vault (main/vault.ts): logins, cards, contacts and API keys in the sealed
+// store. Secret fields go in and never come back out over IPC.
+const vault = createVault({
+  listRefs: () => integrations.listSecretRefs(),
+  get: (ref, use) => integrations.getSecret(ref, use),
+  set: (ref, use, value) => integrations.setSecret(ref, use, value),
+  remove: (ref) => integrations.deleteSecret(ref),
+  newId: () => vaultId()
+});
+const vaultTry = <T,>(f: () => T): T | { ok: false; error: string } => {
+  try { return f(); } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+};
+ipcMain.handle('vault:list', () => vaultTry(() => ({ ok: true as const, value: vault.list() })));
+ipcMain.handle('vault:view', (_evt, id: unknown) => vaultTry(() => {
+  const v = typeof id === 'string' ? vault.view(id) : undefined;
+  return v ? { ok: true as const, value: v } : { ok: false as const, error: 'item não encontrado' };
+}));
+ipcMain.handle('vault:save', (_evt, input: unknown) => vaultTry(() => vault.save(input as Parameters<typeof vault.save>[0])));
+ipcMain.handle('vault:remove', (_evt, id: unknown) => vaultTry(() => vault.remove(id as string)));
+// The file is picked in a native dialog and read here; its text never crosses IPC.
+ipcMain.handle('vault:importCsv', async (evt, agents: unknown) => {
+  const win = BrowserWindow.fromWebContents(evt.sender);
+  const pick = await (win ? dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }] }) : dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }] }));
+  if (pick.canceled || !pick.filePaths[0]) return { ok: false as const, error: 'cancelado', canceled: true };
+  return vaultTry(() => {
+    if (statSync(pick.filePaths[0]).size > CSV_MAX_BYTES) return { ok: false as const, error: 'o arquivo passa de 4 MB' };
+    const list = Array.isArray(agents) ? agents.filter((a): a is string => typeof a === 'string') : null;
+    return vault.importCsv(readFileSync(pick.filePaths[0], 'utf8'), list && list.length ? list : null);
+  });
+});
 ipcMain.handle('customSecret:remove', (_evt, name: unknown) => {
   if (typeof name !== 'string' || secretNameProblem(name)) return { ok: false, error: 'unknown secret' };
   try { integrations.deleteSecret(customSecretRef(name)); } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
