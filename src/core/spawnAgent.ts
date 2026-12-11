@@ -10,6 +10,7 @@
  * deps.
  */
 import { readFileSync, readdirSync } from 'node:fs';
+import { agentSandboxOn } from '../shared/agentSandbox';
 import { join, resolve, sep, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { resolveCommand as resolveCliCommand } from '../main/shellEnv';
@@ -445,6 +446,7 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
             kgCliPath: knowledge.env().KG_CLI,
             theme: readConfig().terminalTheme ?? 'light',
             outputStyle: readConfig().claudeOutputStyle,
+            sandbox: agentSandboxOn(readConfig()),
             // W3 — MCP consent, resolved for THIS agent: its own rows in
             // config.agentMcp over the floor-wide mcpDefaults.
             mcpDefaults: effectiveMcp(readConfig().mcpDefaults, sanitizeAgentMcp(readConfig().agentMcp), opts.mcpAs ?? opts.hive.id),

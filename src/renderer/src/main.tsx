@@ -8,7 +8,7 @@ import { RecoveryNotice } from './components/RecoveryNotice';
 import { IntegrityBanner } from './components/IntegrityBanner';
 import { crashReloadAtBoot } from './components/crashReload';
 import { holdBootSplash } from './components/bootSplash';
-import brandLogo from '@brand/logo.png?url';
+import brandLogo from './assets/nuria-mark.png?url';
 import './design/global.css';
 import './i18n';
 // Stamps data-cth-season on <html> before the first paint, so the painter
@@ -28,7 +28,7 @@ if (splashMark) {
   const img = document.createElement('img');
   img.src = brandLogo;
   img.alt = 'Nuria Agents';
-  img.style.cssText = 'height:56px;width:auto;display:block';
+  img.style.cssText = 'height:56px;width:56px;display:block;border-radius:14px';
   splashMark.replaceWith(img);
 }
 

@@ -262,11 +262,9 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
               flex: '1 0 auto',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
               padding: '4px 8px 3px', border: 'none', cursor: 'pointer',
-              background: tab === tabDef.key ? `var(--cth-${agent.accent})` : 'var(--cth-cream-200)',
-              // The selected tab is filled with the agent's accent, which is a
-              // LIGHT colour in both themes. ink-900 flips to near-white in dark
-              // mode, so the active tab's label was pale-on-pale — the one tab
-              // you most need to read. On-accent text is dark in both themes.
+              // The selected tab is the accent fill with its own ink, the same
+              // in every agent's panel.
+              background: tab === tabDef.key ? 'var(--cth-accent)' : 'var(--cth-cream-200)',
               color: tab === tabDef.key ? 'var(--cth-on-accent)' : 'var(--cth-ink-900)',
               boxShadow: tab === tabDef.key
                 ? 'inset 0 0 0 1px var(--cth-ink-300)'
@@ -299,7 +297,8 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
                     }
                     void window.cth.historyAdd({ agentId: agent.id, cwd: agent.cwd, text: t });
                   }}
-                  onToggleFullscreen={() => setFullscreen(fullscreen ? null : agent.id)}
+                  // Focus mode is the only view: no leave-fullscreen button here.
+                  onToggleFullscreen={fullscreen ? undefined : () => setFullscreen(agent.id)}
                   fullscreen={fullscreen}
                   embedded={!fullscreen}
                 />

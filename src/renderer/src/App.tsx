@@ -108,16 +108,6 @@ function BootHold() {
   return <div style={{ width: '100vw', height: '100vh', background: 'var(--cth-cream-100)' }} />;
 }
 
-/** The focus mode toggle: the fullscreen terminal for the selected agent,
- *  else the orchestrator, else any live agent. */
-function toggleFocusMode(): void {
-  const st = useStore.getState();
-  if (st.fullscreenAgentId) { st.setFullscreen(null); return; }
-  const target = st.agents.find((x) => x.id === st.selectedId && x.ptyId)
-    ?? st.agents.find((x) => x.isGod && x.ptyId)
-    ?? st.agents.find((x) => x.ptyId);
-  if (target) st.setFullscreen(target.id);
-}
 
 const TOP_BUTTON: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -472,16 +462,6 @@ export function App() {
         >
           <GearGlyph />
         </button>
-        {/* Focus mode: the one keystroke way into the fullscreen terminal (Esc leaves it). */}
-        <button
-          className="cth-titlebar-nodrag cth-tip"
-          onClick={toggleFocusMode}
-          data-tip={fullscreenAgentId ? 'Exit focus mode (Esc)' : 'Focus mode'}
-          aria-label="Toggle focus mode"
-          style={TOP_BUTTON}
-        >
-          {fullscreenAgentId ? <CollapseGlyph /> : <ExpandGlyph />}
-        </button>
       </div>
 
       {/* Role-glyph symbol defs, injected once. Cross-file <use> does not
@@ -601,35 +581,7 @@ export function App() {
   );
 }
 
-/** Corner brackets pointing out — enter the fullscreen terminal. Clean
- *  strokes, not the 16x16 pixel set: at this size a pixel-grid glyph reads as
- *  a rendering artifact next to the OS window controls. */
-function ExpandGlyph() {
-  return (
-    <svg
-      width="16" height="16" viewBox="0 0 16 16" fill="none"
-      stroke="currentColor" strokeWidth={1.4}
-      strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" focusable="false"
-    >
-      <path d="M6.2 3H3v3.2M9.8 3H13v3.2M6.2 13H3V9.8M9.8 13H13V9.8" />
-    </svg>
-  );
-}
 
-/** The same brackets turned inward — leave fullscreen. */
-function CollapseGlyph() {
-  return (
-    <svg
-      width="16" height="16" viewBox="0 0 16 16" fill="none"
-      stroke="currentColor" strokeWidth={1.4}
-      strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" focusable="false"
-    >
-      <path d="M3 6.2h3.2V3M13 6.2H9.8V3M3 9.8h3.2V13M13 9.8H9.8V13" />
-    </svg>
-  );
-}
 
 /** A wrench. The previous glyph was a hub with eight radiating spokes, which at
  *  18px is indistinguishable from a sun — sitting immediately beside a theme

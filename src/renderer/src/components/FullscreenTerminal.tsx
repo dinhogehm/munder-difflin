@@ -292,20 +292,6 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
     return () => { cancelAnimationFrame(raf); clearTimeout(late); };
   }, [rosterKey, focusedPtyId]);
 
-  // Esc exits fullscreen
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        // A modal above fullscreen owns the interaction until it closes. Without
-        // this guard, Esc from the Add Agent form unexpectedly exits fullscreen.
-        if (addAgentOpen || editAgentOpen) return;
-        e.preventDefault();
-        setFullscreen(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [addAgentOpen, editAgentOpen, setFullscreen]);
 
   // Focus mode is pointing at something we cannot render. Re-home to another live
   // agent rather than dropping the user out; leave only when nothing is left.
@@ -356,7 +342,7 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
         <span style={{
           fontFamily: 'var(--cth-font-display)', fontSize: 12, lineHeight: '20px',
           color: 'var(--cth-ink-900)'
-        }}>MUNDER DIFFLIN · FOCUS MODE</span>
+        }}>NURIA AGENTS</span>
         {/* Same top-right controls as the main title bar — fullscreen covers
             it, so theme / exit-fullscreen / IDE must live here too. */}
         <div className="cth-titlebar-nodrag" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -426,21 +412,6 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
             >
               <path d="M15.5 3.5a5 5 0 0 0-6.1 6.1l-5.6 5.6a2.3 2.3 0 1 0 3.2 3.2l5.6-5.6a5 5 0 0 0 6.1-6.1l-3 3-2.2-.6-.6-2.2z" />
             </svg>
-          </button>
-          <button
-            onClick={() => setFullscreen(null)}
-            title={t('fullscreenTerminal.exitFullscreen')}
-            aria-label={t('fullscreenTerminal.exitFullscreen')}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 28, height: 28, padding: 0,
-              background: 'var(--cth-paper-100)',
-              boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-              border: 'none', borderRadius: 'var(--cth-radius-md, 2px)', cursor: 'pointer',
-              color: 'var(--cth-ink-900)'
-            }}
-          >
-            <Icon name="minimize" size={1} style={{ width: 16, height: 16 }} />
           </button>
           {/* v0.3.4: IDE moved to agent level — it lives in each agent's
               header (see Header below), not in this global bar. */}
@@ -628,7 +599,6 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
                       }
                       void window.cth.historyAdd({ agentId: agent.id, cwd: agent.cwd, text: t });
                     }}
-                    onToggleFullscreen={() => setFullscreen(null)}
                     fullscreen
                   />
                 </div>

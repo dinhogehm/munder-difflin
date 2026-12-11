@@ -939,7 +939,7 @@
     "homeHoldsWorkspace": "{{path}} 已有一个工作区。继续则按原样打开，或选择其他文件夹。",
     "homeIsFile": "{{path}} 是文件，不是文件夹。请选择其他文件夹。",
     "titles": {
-      "persona": "欢迎来到 MUNDER DIFFLIN",
+      "persona": "欢迎来到 NURIA AGENTS",
       "welcome": "认识你的办公室",
       "home": "第 1 步，共 4 步 · HARNESS 主目录",
       "homePlain": "第 1 步，共 4 步 · 为应用找一个家",

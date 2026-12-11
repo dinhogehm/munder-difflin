@@ -95,8 +95,8 @@ export const settingsKit: SettingsChrome = {
     padding: '10px 16px 8px 19px',
     border: 'none',
     boxShadow: active ? 'inset 3px 0 0 var(--cth-accent)' : 'none',
-    background: active ? 'var(--cth-ink-900)' : 'transparent',
-    color: active ? 'var(--cth-cream-50)' : 'var(--cth-ink-700)',
+    background: active ? 'var(--cth-accent-soft)' : 'transparent',
+    color: active ? 'var(--cth-ink-900)' : 'var(--cth-ink-700)',
     fontFamily: 'var(--cth-font-display)',
     fontSize: 8,
     lineHeight: '12px',
@@ -131,13 +131,13 @@ export const settingsKit: SettingsChrome = {
     textAlign: 'left',
     padding: '10px 12px',
     background: 'var(--cth-paper-100)', border: 'none',
-    boxShadow: `inset 0 0 0 1px ${selected ? 'var(--cth-ink-900)' : 'var(--cth-ink-300)'}`
+    boxShadow: `inset 0 0 0 1px ${selected ? 'var(--cth-accent)' : 'var(--cth-ink-300)'}`
   }),
   chip: (selected) => ({
     padding: '3px 8px 1px', border: 'none', cursor: 'pointer',
     fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-900)',
-    background: selected ? 'var(--cth-sky-light)' : 'var(--cth-cream-100)',
-    boxShadow: `inset 0 0 0 1px ${selected ? 'var(--cth-ink-500)' : 'var(--cth-ink-100)'}`
+    background: selected ? 'var(--cth-accent-soft)' : 'var(--cth-cream-100)',
+    boxShadow: `inset 0 0 0 1px ${selected ? 'var(--cth-accent)' : 'var(--cth-ink-100)'}`
   }),
   infoBtn: (open) => ({
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',

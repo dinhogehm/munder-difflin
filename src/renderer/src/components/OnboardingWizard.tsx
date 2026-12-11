@@ -907,7 +907,7 @@ function Dots({ step }: { step: Step }) {
       {order.map((s) => (
         <span key={s} style={{
           width: 8, height: 8,
-          background: s === step ? 'var(--cth-ink-900)' : 'var(--cth-cream-300)',
+          background: s === step ? 'var(--cth-accent)' : 'var(--cth-cream-300)',
           boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)'
         }} />
       ))}
