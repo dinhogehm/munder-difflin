@@ -48,8 +48,9 @@ if (checks.status === 0 && checks.stdout.trim()) {
 }
 
 // 3. Local verification of head merged onto base.
-sh('git', ['fetch', '-q', 'origin', info.baseRefName, `pull/${pr}/head`]);
-const fetchedHead = sh('git', ['rev-parse', 'FETCH_HEAD']).trim();
+const prRef = `refs/pr-merge/${pr}`;
+sh('git', ['fetch', '-q', 'origin', `+refs/heads/${info.baseRefName}:refs/remotes/origin/${info.baseRefName}`, `+pull/${pr}/head:${prRef}`]);
+const fetchedHead = sh('git', ['rev-parse', prRef]).trim();
 if (fetchedHead !== info.headRefOid) fail('fetched head does not match the PR head; retry');
 const wt = mkdtempSync(join(tmpdir(), `pr-merge-${pr}-`));
 const cleanup = () => {
