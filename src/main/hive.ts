@@ -58,6 +58,7 @@ import {
   type AgentProvider
 } from '../shared/agentProvider';
 import { MCP_CATALOG, mcpServerConfig, type McpServerConfig } from '../shared/mcpCatalog';
+import { agentSandboxBlock } from '../shared/agentSandbox';
 import { cleanCustomMcp, customMcpKey, customMcpSpec, type AgentCustomMcpServer } from '../shared/agentMcp';
 import { skillsOffSettings } from '../shared/agentSkills';
 import { selectBroadcastTargets, heldBroadcastSkips } from '../shared/broadcast';
@@ -1561,6 +1562,9 @@ export class HiveManager {
       /** Claude Code's own output style for this agent (0.5.3 feature 19), from
        *  config.claudeOutputStyle. Undefined falls back to Concise. */
       outputStyle?: string;
+      /** The OS sandbox for this agent's shell commands. On unless false
+       *  (config.agentSandbox, a person's choice in Settings). */
+      sandbox?: boolean;
       /** Consent state for the default-MCP bundle (W3). Threaded from the live
        *  HarnessConfig by the caller; undefined → catalog defaults apply. */
       mcpDefaults?: { [id: string]: { enabled: boolean } };
@@ -1911,7 +1915,7 @@ export class HiveManager {
         this.appendLog({ kind: 'hook-transport', agentId: meta.id, path: 'command', reason: transport.reason });
       }
       const settingsPath = join(dir, 'settings.json');
-      const settings = this.hookSettings(shim, meta.cwd, opts.mcpDefaults, opts.theme, this.sandboxWritableDirs(meta, dir, root, opts.extraWritableDirs ?? []), opts.outputStyle, httpHook, opts.customMcp, opts.skillsOff);
+      const settings = this.hookSettings(shim, meta.cwd, opts.mcpDefaults, opts.theme, this.sandboxWritableDirs(meta, dir, root, opts.extraWritableDirs ?? []), opts.outputStyle, httpHook, opts.customMcp, opts.skillsOff, opts.sandbox !== false);
       this.writeJson(settingsPath, settings);
       args.push('--settings', settingsPath);
       // Claude Code starts no MCP server named in a --settings file (F10, read from a running session's own list);
@@ -2293,7 +2297,7 @@ export class HiveManager {
     return Array.from(new Set(out));
   }
 
-  private hookSettings(shim: string, cwd: string, cfg: McpDefaultsMap, theme?: 'light' | 'dark', writableDirs: string[] = [], outputStyle?: string, httpHook?: Record<string, unknown>, customMcp?: AgentCustomMcpServer[], skillsOff?: string[]): unknown {
+  private hookSettings(shim: string, cwd: string, cfg: McpDefaultsMap, theme?: 'light' | 'dark', writableDirs: string[] = [], outputStyle?: string, httpHook?: Record<string, unknown>, customMcp?: AgentCustomMcpServer[], skillsOff?: string[], sandbox = true): unknown {
     // Bundled node, NOT bare `node` — see nodeLauncherPath(). Claude runs each of
     // these through `sh -c` with a stripped PATH, where `node` is often absent.
     //
@@ -2373,15 +2377,9 @@ export class HiveManager {
       // `allowLocalBinding` (F11, F26): on this computer a shell reaches the app's own ports directly, the
       // broker, the gateway, md-limits and the Slack helper. Listing a port does not do it, tried on 2.1.316:
       // curl and node skip the proxy for 127.0.0.1 and the sandbox refuses them.
-      ...(writableDirs.length
-        ? {
-            sandbox: {
-              enabled: true,
-              filesystem: { allowWrite: writableDirs },
-              network: { allowLocalBinding: true, ...(hookHost ? { allowedDomains: [hookHost] } : {}) }
-            }
-          }
-        : {}),
+      // 'sandbox' is the person's choice in Settings (config.agentSandbox): off
+      // writes no block, so shell commands are no longer held to these folders.
+      ...agentSandboxBlock(sandbox, writableDirs, hookHost),
       ...(Object.keys(permissions).length ? { permissions } : {}),
       ...(off.deny.length ? { skillOverrides: off.skillOverrides } : {}),
       hooks: {

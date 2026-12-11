@@ -271,6 +271,12 @@
       "autoOn": "Autônomo: os agentes agem sem perguntar",
       "autoOff": "Perguntar antes: os agentes esperam sua aprovação para usar ferramentas",
       "autoDesc": "Vale para os agentes novos (o comando de cada agente ainda pode substituir isso).",
+      "sandboxOn": "Sandbox ligado: comandos de terminal só escrevem nas pastas do agente",
+      "sandboxOff": "Sandbox desligado: comandos de terminal podem escrever onde o seu usuário pode",
+      "sandboxOnDesc": "Um comando que escreve em outro lugar falha com \"Operation not permitted\". Só agentes Claude; vale na próxima vez que um agente iniciar.",
+      "sandboxOffDesc": "Com a autonomia ligada, um agente pode alterar ou apagar qualquer arquivo seu sem perguntar: documentos, chaves, outros projetos. Só agentes Claude; vale na próxima vez que um agente iniciar.",
+      "sandboxTurnOff": "desligar",
+      "sandboxTurnOn": "ligar",
       "lasting": "{{god}} pode adicionar agentes permanentes",
       "lastingOn": "{{god}} pode adicionar um agente que fica na equipe sem perguntar a você. Cada um gasta tokens que você não aprovou, e cada um aparece na sua caixa de entrada.",
       "lastingOff": "Só você. Um pedido de {{god}} fica esperando e é executado se você ativar isto.",
@@ -377,9 +383,9 @@
           "foot": "O escritório pede ao Slack as mensagens novas em intervalos regulares. Uma mensagem que chega enquanto o notebook está em repouso é recebida na próxima verificação."
         },
         "help": {
-          "polling": "Conectar o Slack: verificar mensagens\n\n1. api.slack.com/apps › Create New App › From scratch. Dê o nome Munder Difflin e escolha seu espaço de trabalho.\n2. OAuth & Permissions › Bot Token Scopes: adicione channels:history, groups:history, chat:write e files:read. Clique em Install to workspace.\n3. Copie o Bot User OAuth Token (xoxb) para o campo Token do bot aqui, e o ID do canal para Canal.\n4. Convide o bot para esse canal: /invite @MunderDifflin\n5. Clique em Testar conexão e depois em Ativar. Sem Event Subscriptions, sem Request URL.",
-          "socket": "Conectar o Slack: manter conectado\n\n1. api.slack.com/apps › Create New App › From scratch. Dê o nome Munder Difflin e escolha seu espaço de trabalho.\n2. OAuth & Permissions › Bot Token Scopes: adicione channels:history, groups:history, chat:write e files:read. Clique em Install to workspace e copie o Bot User OAuth Token (xoxb) para Token do bot aqui.\n3. Socket Mode › Enable Socket Mode. Basic Information › App Level Tokens › Generate, com o escopo connections:write. Copie o token (xapp) para Token do app aqui.\n4. Event Subscriptions › Enable Events › Subscribe to bot events: adicione message.channels e message.groups. Não precisa de Request URL. Salve e reinstale se o Slack pedir.\n5. Convide o bot para o canal: /invite @MunderDifflin, coloque o ID do canal em Canal, clique em Testar conexão e depois em Ativar.",
-          "webhook": "Conectar o Slack: deixar o Slack chamar o escritório\n\n1. api.slack.com/apps › Create New App › From scratch. Dê o nome Munder Difflin e escolha seu espaço de trabalho.\n2. Basic Information › Signing Secret: copie para o campo Segredo de assinatura aqui.\n3. OAuth & Permissions › Bot Token Scopes: adicione chat:write, channels:history e groups:history. Clique em Install to workspace e depois copie o Bot User OAuth Token (xoxb) para o campo Token do bot aqui.\n4. Clique em iniciar abaixo para ligar o webhook e obter sua Request URL.\n5. Event Subscriptions › Enable Events › Request URL: cole a Request URL daqui e espere o check verde do Slack.\n6. Event Subscriptions › Subscribe to bot events: adicione message.channels e message.groups.\n7. Event Subscriptions › Subscribe to events on behalf of users (se o Slack pedir, adicione antes os escopos de token de usuário correspondentes, channels:history e groups:history): adicione message.channels e message.groups.\n8. Clique em Save Changes, reinstale se o Slack pedir e depois convide o bot para o seu canal: /invite @MunderDifflin\n\nA Request URL muda a cada início, então cole de novo depois de reiniciar."
+          "polling": "Conectar o Slack: verificar mensagens\n\n1. api.slack.com/apps › Create New App › From scratch. Dê o nome Nuria Agents e escolha seu espaço de trabalho.\n2. OAuth & Permissions › Bot Token Scopes: adicione channels:history, groups:history, chat:write e files:read. Clique em Install to workspace.\n3. Copie o Bot User OAuth Token (xoxb) para o campo Token do bot aqui, e o ID do canal para Canal.\n4. Convide o bot para esse canal: /invite @MunderDifflin\n5. Clique em Testar conexão e depois em Ativar. Sem Event Subscriptions, sem Request URL.",
+          "socket": "Conectar o Slack: manter conectado\n\n1. api.slack.com/apps › Create New App › From scratch. Dê o nome Nuria Agents e escolha seu espaço de trabalho.\n2. OAuth & Permissions › Bot Token Scopes: adicione channels:history, groups:history, chat:write e files:read. Clique em Install to workspace e copie o Bot User OAuth Token (xoxb) para Token do bot aqui.\n3. Socket Mode › Enable Socket Mode. Basic Information › App Level Tokens › Generate, com o escopo connections:write. Copie o token (xapp) para Token do app aqui.\n4. Event Subscriptions › Enable Events › Subscribe to bot events: adicione message.channels e message.groups. Não precisa de Request URL. Salve e reinstale se o Slack pedir.\n5. Convide o bot para o canal: /invite @MunderDifflin, coloque o ID do canal em Canal, clique em Testar conexão e depois em Ativar.",
+          "webhook": "Conectar o Slack: deixar o Slack chamar o escritório\n\n1. api.slack.com/apps › Create New App › From scratch. Dê o nome Nuria Agents e escolha seu espaço de trabalho.\n2. Basic Information › Signing Secret: copie para o campo Segredo de assinatura aqui.\n3. OAuth & Permissions › Bot Token Scopes: adicione chat:write, channels:history e groups:history. Clique em Install to workspace e depois copie o Bot User OAuth Token (xoxb) para o campo Token do bot aqui.\n4. Clique em iniciar abaixo para ligar o webhook e obter sua Request URL.\n5. Event Subscriptions › Enable Events › Request URL: cole a Request URL daqui e espere o check verde do Slack.\n6. Event Subscriptions › Subscribe to bot events: adicione message.channels e message.groups.\n7. Event Subscriptions › Subscribe to events on behalf of users (se o Slack pedir, adicione antes os escopos de token de usuário correspondentes, channels:history e groups:history): adicione message.channels e message.groups.\n8. Clique em Save Changes, reinstale se o Slack pedir e depois convide o bot para o seu canal: /invite @MunderDifflin\n\nA Request URL muda a cada início, então cole de novo depois de reiniciar."
         },
         "socket": {
           "label": "Manter conectado",
@@ -939,7 +945,7 @@
     "homeHoldsWorkspace": "{{path}} já tem um espaço de trabalho. Continue para abri-lo como está ou escolha outra pasta.",
     "homeIsFile": "{{path}} é um arquivo, não uma pasta. Escolha outra pasta.",
     "titles": {
-      "persona": "BOAS-VINDAS AO MUNDER DIFFLIN",
+      "persona": "BOAS-VINDAS AO NURIA AGENTS",
       "welcome": "CONHEÇA SEU ESCRITÓRIO",
       "home": "PASSO 1 DE 4 · PASTA BASE DO HARNESS",
       "homePlain": "PASSO 1 DE 4 · UMA CASA PARA O APP",
@@ -952,7 +958,7 @@
     },
     "persona": {
       "headline": "UM CLONE SEU, TRABALHANDO 24/7",
-      "body": "O Munder Difflin transforma o agente CLI que você já usa em um clone seu, que comanda um escritório de agentes de longa duração e continua trabalhando enquanto você está fora. Ele cuida de tudo ao redor deles: contexto, memória, tarefas, gatilhos, ambiente, arquivos e integrações.",
+      "body": "O Nuria Agents transforma o agente CLI que você já usa em um clone seu, que comanda um escritório de agentes de longa duração e continua trabalhando enquanto você está fora. Ele cuida de tudo ao redor deles: contexto, memória, tarefas, gatilhos, ambiente, arquivos e integrações.",
       "bodyLocal": " Tudo roda nesta máquina.",
       "ask": "PRIMEIRO: QUEM É VOCÊ? (vamos adaptar a configuração)",
       "technicalTitle": "TENHO PERFIL TÉCNICO",
@@ -1232,7 +1238,7 @@
     "localEndpoint": "ENDPOINT LOCAL · MODELO PADRÃO (POR MOTOR)",
     "defaultModelPlaceholder": "modelo padrão (provedor/modelo)",
     "runningOpenModels": "Usa modelos abertos? Guias passo a passo:",
-    "runOnOpenModels": "rodar o Munder Difflin com modelos abertos",
+    "runOnOpenModels": "rodar o Nuria Agents com modelos abertos",
     "setUpMacMini": "configurar em um Mac Mini",
     "autoModeCaveat": "⚠ No modo automático, estes motores rodam com acesso total ao sistema de arquivos + shell (sem sandbox), como o modo bypass do Claude. Desative o modo automático (Geral) para que eles perguntem antes. A verificação completa ao vivo com chamadas reais aos modelos depende das suas chaves / de um LLM local."
   },
@@ -1820,7 +1826,7 @@
     "sendingOneByOne": "enviando para {{name}} uma por uma…",
     "pausedTitle": "A entrega automática está pausada para o andar inteiro. Retome na Central de comando ou use \"enviar agora\" em uma mensagem abaixo.",
     "dropToAttach": "SOLTE PARA ANEXAR",
-    "queue": "FILA",
+    "queue": "Fila",
     "closePicker": "fechar seletor",
     "recoverPrompt": "recuperar prompt",
     "clearAllTitle": "Limpar todas as mensagens da fila",
@@ -2108,7 +2114,7 @@
   },
   "avatars": {
     "picker": {
-      "cast": "Munder Difflin",
+      "cast": "Nuria Agents",
       "yours": "Seus avatares",
       "presets": "Predefinições",
       "showPresets": "Mostrar {{count}} predefinições",
@@ -2437,5 +2443,27 @@
   "usageNotice": {
     "telemetryOff": "Ele foi parado porque a contagem de tokens dele está desligada. Remova CLAUDE_CODE_ENABLE_TELEMETRY e qualquer configuração OTEL_ do bloco env de ~/.claude/settings.json e do comando que o inicia, e inicie de novo. Se a sua organização gerencia suas configurações do Claude Code, fale com o administrador.",
     "engineNotCounted": "No plano gratuito este motor ainda não pode iniciar, porque o app não consegue contar os tokens dele. Claude, Codex, Antigravity, Grok, Qwen e Crush funcionam, e o Pro ou o Max libera todos os motores."
+  },
+  "shell": {
+    "agents": "Agentes",
+    "store": "Loja",
+    "settings": "Configurações",
+    "search": "Buscar",
+    "all": "Todos",
+    "active": "Ativos",
+    "noMatch": "Nenhum agente encontrado.",
+    "orchestrator": "Orquestrador",
+    "apps": "Apps",
+    "skills": "Habilidades",
+    "agentsSubtitle": "Sua equipe. Cada agente tem instruções, pasta e habilidades próprias.",
+    "newAgent": "Novo agente",
+    "skillsSubtitle": "Instruções que ensinam a um agente uma tarefa ou uma ferramenta.",
+    "appsSubtitle": "Conecte as ferramentas e os serviços com que seus agentes trabalham.",
+    "add": "Adicionar",
+    "adding": "Adicionando…",
+    "added": "Adicionado",
+    "library": "Biblioteca",
+    "yourTeam": "Sua equipe",
+    "yourSkills": "Suas habilidades"
   }
 }

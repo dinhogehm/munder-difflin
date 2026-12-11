@@ -199,6 +199,13 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
     setAutoModeOn(next);
     stage({ autoMode: next } as Partial<HarnessConfig>);
   };
+  // The OS sandbox for agents' shell commands. On unless the literal false.
+  const [sandboxOn, setSandboxOn] = useState<boolean>((cfgX as { agentSandbox?: boolean }).agentSandbox !== false);
+  const toggleSandbox = () => {
+    const next = !sandboxOn;
+    setSandboxOn(next);
+    stage({ agentSandbox: next } as Partial<HarnessConfig>);
+  };
   // Default OFF, so an absent value must read as off. Note this is `=== true`,
   // the mirror image of autoMode's `!== false` above, because the two defaults
   // are opposite.
@@ -802,7 +809,7 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                               {t('settings.general.telemetry')}
                             </span>
                             <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)' }}>
-                              {t('settings.general.telemetryDesc', 'A few anonymous events (app opened, agent spawned, feature used) that help improve Munder Difflin. Never prompts, code, file paths or agent output. The full list is in TELEMETRY.md.')}
+                              {t('settings.general.telemetryDesc', 'A few anonymous events (app opened, agent spawned, feature used) that help improve Nuria Agents. Never prompts, code, file paths or agent output. The full list is in TELEMETRY.md.')}
                             </span>
                           </div>
                           <PixelButton variant={telemetryOn ? 'primary' : 'secondary'} size="sm" onClick={toggleTelemetry}>
@@ -902,6 +909,23 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                           </div>
                           <PixelButton variant={autoModeOn ? 'primary' : 'secondary'} size="sm" onClick={toggleAutoMode}>
                             {autoModeOn ? t('settings.autonomy.autonomous') : t('settings.autonomy.askFirst')}
+                          </PixelButton>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12 }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--cth-ink-900)' }}>
+                              {sandboxOn
+                                ? t('settings.autonomy.sandboxOn', 'Sandbox on: shell commands write only in the agent\'s folders')
+                                : t('settings.autonomy.sandboxOff', 'Sandbox off: shell commands can write anywhere your user can')}
+                            </span>
+                            <span style={{ fontSize: 12, lineHeight: '16px', color: sandboxOn ? 'var(--cth-ink-500)' : 'var(--cth-coral)' }}>
+                              {sandboxOn
+                                ? t('settings.autonomy.sandboxOnDesc', 'A command that writes elsewhere fails with "Operation not permitted". Claude agents only; applies the next time an agent starts.')
+                                : t('settings.autonomy.sandboxOffDesc', 'With autonomy on, an agent can change or delete any file of yours without asking: documents, keys, other projects. Claude agents only; applies the next time an agent starts.')}
+                            </span>
+                          </div>
+                          <PixelButton variant={sandboxOn ? 'secondary' : 'destructive'} size="sm" onClick={toggleSandbox}>
+                            {sandboxOn ? t('settings.autonomy.sandboxTurnOff', 'turn off') : t('settings.autonomy.sandboxTurnOn', 'turn on')}
                           </PixelButton>
                         </div>
                       </div>
@@ -1268,7 +1292,7 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
         style={{
           width: activeSection === 'Integrations' ? 1120 : 840, maxWidth: '92vw', maxHeight: '88vh',
           display: 'flex', flexDirection: 'column',
-          filter: 'drop-shadow(4px 4px 0 rgba(26, 19, 32, 0.25))'
+          filter: 'drop-shadow(0 12px 32px rgba(0, 0, 0, 0.28))'
         }}
       >
         <PixelPanel variant="dialog" title={modalTitle} noPadding style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', maxHeight: '88vh' }}>

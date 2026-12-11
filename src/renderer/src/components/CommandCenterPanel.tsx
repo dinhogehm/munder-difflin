@@ -147,25 +147,19 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
       {/* Header */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        padding: '6px 8px', background: 'var(--cth-cream-100)',
-        borderBottom: '1px solid var(--cth-ink-700)', flexShrink: 0
+        padding: '4px 2px 10px', background: 'transparent',
+        borderBottom: '1px solid var(--cth-ink-100)', flexShrink: 0
       }}>
-        <div style={{
-          width: 32, height: 32, background: `var(--cth-${agent.accent}-light)`,
-          boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-          display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden', flexShrink: 0
-        }}>
-          <SpritePortrait character={agent.character} scale={1} />
-        </div>
+        <SpritePortrait character={agent.character} size={34} />
         {/* Title + subtitle truncate; the control cluster never shrinks. At
             sidebar width the old header wrapped its 24-char display-font title
             onto three lines and "runs the floor" word-per-line under the two
             wide buttons — everything here is single-line by construction. */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontFamily: 'var(--cth-font-display)', fontSize: 10, lineHeight: '14px', color: 'var(--cth-ink-900)',
+            fontFamily: 'var(--cth-font-ui)', fontSize: 15, fontWeight: 600, lineHeight: '20px', color: 'var(--cth-ink-900)',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
-          }}>{t('commandCenter.title')}</div>
+          }}>{agent.name}</div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 1, minWidth: 0 }}>
             <PixelBadge status={agent.status} />
             <span style={{
@@ -262,11 +256,9 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
               flex: '1 0 auto',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
               padding: '4px 8px 3px', border: 'none', cursor: 'pointer',
-              background: tab === tabDef.key ? `var(--cth-${agent.accent})` : 'var(--cth-cream-200)',
-              // The selected tab is filled with the agent's accent, which is a
-              // LIGHT colour in both themes. ink-900 flips to near-white in dark
-              // mode, so the active tab's label was pale-on-pale — the one tab
-              // you most need to read. On-accent text is dark in both themes.
+              // The selected tab is the accent fill with its own ink, the same
+              // in every agent's panel.
+              background: tab === tabDef.key ? 'var(--cth-accent)' : 'var(--cth-cream-200)',
               color: tab === tabDef.key ? 'var(--cth-on-accent)' : 'var(--cth-ink-900)',
               boxShadow: tab === tabDef.key
                 ? 'inset 0 0 0 1px var(--cth-ink-300)'
@@ -299,7 +291,8 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
                     }
                     void window.cth.historyAdd({ agentId: agent.id, cwd: agent.cwd, text: t });
                   }}
-                  onToggleFullscreen={() => setFullscreen(fullscreen ? null : agent.id)}
+                  // Focus mode is the only view: no leave-fullscreen button here.
+                  onToggleFullscreen={fullscreen ? undefined : () => setFullscreen(agent.id)}
                   fullscreen={fullscreen}
                   embedded={!fullscreen}
                 />
@@ -1290,7 +1283,7 @@ function TokenLimitEditor({ value, onSet }: { value?: number; onSet: (tokens: nu
         title={t('commandCenter.tokenLimitTitle', 'Set this agent\'s token limit (work tokens: input, output and cache writes; cache reads do not count)')}
         style={{
           flexShrink: 0, padding: '1px 6px', border: 'none', cursor: 'pointer',
-          background: value && value > 0 ? 'var(--cth-lemon)' : 'var(--cth-cream-200)',
+          background: value && value > 0 ? 'var(--cth-accent-soft)' : 'var(--cth-cream-200)',
           boxShadow: `inset 0 0 0 1px ${value && value > 0 ? 'var(--cth-ink-900)' : 'var(--cth-ink-700)'}`,
           fontFamily: 'var(--cth-font-ui)', fontSize: 11, color: 'var(--cth-ink-900)'
         }}

@@ -32,15 +32,13 @@ html, body, #root {
   overflow: hidden;
 }
 
-body {
-  /* tiny diagonal cream noise — pure CSS, no images */
-  background-image:
-    repeating-linear-gradient(
-      45deg,
-      rgba(232, 217, 160, 0.20) 0 1px,
-      transparent 1px 6px
-    );
-}
+/* A flat ground: the old diagonal cream hatch is gone with the pixel look. */
+
+/* Corners. Controls draw their border as an inset box-shadow, which follows
+   border-radius, so one rule rounds every button and field that does not set
+   its own. */
+button, input, textarea, select { border-radius: var(--cth-radius-md); }
+input[type='checkbox'], input[type='radio'], input[type='range'] { border-radius: revert; }
 
 button, input, textarea, select {
   font-family: inherit;
@@ -58,7 +56,7 @@ input, textarea { caret-color: var(--cth-ink-900); }
    inked I-beam wearing a cream halo, so it reads on cream AND on the dark
    terminal. Falls back to the UA `text` cursor if SVG cursors are unavailable. */
 input, textarea, [contenteditable='true'] {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='18'><g fill='none' stroke='%23fdf6e3' stroke-width='4' stroke-linecap='round'><path d='M5 2.5h7M8.5 3v12M5 15.5h7'/></g><g fill='none' stroke='%23261d31' stroke-width='1.6' stroke-linecap='round'><path d='M5 2.5h7M8.5 3v12M5 15.5h7'/></g></svg>") 8 9, text;
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='18'><g fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'><path d='M5 2.5h7M8.5 3v12M5 15.5h7'/></g><g fill='none' stroke='%231f2937' stroke-width='1.6' stroke-linecap='round'><path d='M5 2.5h7M8.5 3v12M5 15.5h7'/></g></svg>") 8 9, text;
 }
 
 /* Command Center tab bar scrolls horizontally when it overflows a narrow
@@ -97,17 +95,18 @@ canvas, img, svg { image-rendering: pixelated; image-rendering: crisp-edges; }
 .cth-input:focus,
 .cth-input:focus-visible { box-shadow: inset 0 0 0 2px var(--cth-ink-700); }
 
-/* Custom scrollbar — chunky, pixel-feel */
+/* Scrollbar: a thin rounded thumb on no track. The transparent border with
+   background-clip keeps a 12px target while only 6px is painted. */
 ::-webkit-scrollbar { width: 12px; height: 12px; }
-::-webkit-scrollbar-track {
-  background: var(--cth-cream-200);
-  box-shadow: inset 0 0 0 1px var(--cth-ink-100);
-}
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: var(--cth-ink-700);
-  box-shadow: inset 0 0 0 1px var(--cth-ink-300);
+  background: var(--cth-ink-300);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: var(--cth-radius-pill);
 }
-::-webkit-scrollbar-thumb:hover { background: var(--cth-ink-900); }
+::-webkit-scrollbar-thumb:hover { background: var(--cth-ink-500); background-clip: content-box; }
 
 /* commit-graph (open-source git visualiser) — harmonise with the pixel theme */
 /* Commit history. The `* { font-family: … !important }` blanket that used to live
@@ -180,18 +179,13 @@ canvas, img, svg { image-rendering: pixelated; image-rendering: crisp-edges; }
   line-height: 15px;
 }
 
-/* Settings (gear) button in the title bar — a clear bordered chip with a
-   neo-brutalist hover (lemon fill + offset shadow) so it reads as a button. */
-.cth-settings-btn { transition: background 80ms steps(2), box-shadow 80ms steps(2), transform 80ms steps(2); }
+/* Settings (gear) button in the title bar: a quiet chip that fills on hover. */
+.cth-settings-btn { transition: background 120ms ease, box-shadow 120ms ease; }
 .cth-settings-btn:hover {
-  background: var(--cth-lemon) !important;
-  box-shadow: inset 0 0 0 1px var(--cth-ink-300), 2px 2px 0 0 var(--cth-ink-900) !important;
-  transform: translate(-1px, -1px);
-}
-.cth-settings-btn:active {
-  transform: translate(0, 0);
+  background: var(--cth-cream-300) !important;
   box-shadow: inset 0 0 0 1px var(--cth-ink-300) !important;
 }
+.cth-settings-btn:active { background: var(--cth-cream-200) !important; }
 
 /* Keyframes — pixel-style: step-based, no easing */
 @keyframes cth-blink {

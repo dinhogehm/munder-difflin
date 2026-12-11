@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "skill",
+      "id": "security-best-practices",
+      "name": "Boas práticas de segurança",
+      "description": "Revisão de segurança por linguagem e framework, com melhorias sugeridas.",
+      "category": "coding",
+      "source": "OpenAI",
+      "license": "Apache-2.0",
+      "upstream": "https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/security-best-practices"
+    },
+    {
+      "kind": "skill",
+      "id": "security-threat-model",
+      "name": "Modelo de ameaças",
+      "description": "Mapeia fronteiras de confiança, ativos, caminhos de abuso e mitigações de um repositório.",
+      "category": "coding",
+      "source": "OpenAI",
+      "license": "Apache-2.0",
+      "upstream": "https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/security-threat-model"
+    },
+    {
+      "kind": "skill",
+      "id": "frontend-design",
+      "name": "Design de interface marcante",
+      "description": "Direção visual, tipografia e escolhas de interface que não parecem genéricas.",
+      "category": "design",
+      "source": "Anthropic",
+      "license": "Apache-2.0",
+      "upstream": "https://github.com/anthropics/skills/tree/3b3fad96af16a10759d930941b4520ba0c40edae/skills/frontend-design"
+    },
+    {
+      "kind": "skill",
+      "id": "internal-comms",
+      "name": "Comunicação interna",
+      "description": "Relatórios de status, atualizações para liderança, newsletters e FAQs internos.",
+      "category": "documents",
+      "source": "Anthropic",
+      "license": "Apache-2.0",
+      "upstream": "https://github.com/anthropics/skills/tree/3b3fad96af16a10759d930941b4520ba0c40edae/skills/internal-comms"
+    },
+    {
+      "kind": "skill",
+      "id": "discernment-nudge",
+      "name": "Checagem de decisão",
+      "description": "Depois de uma recomendação ou rascunho, aponta o que conferir antes de agir.",
+      "category": "productivity",
+      "source": "Anthropic",
+      "license": "Apache-2.0",
+      "upstream": "https://github.com/anthropics/skills/tree/3b3fad96af16a10759d930941b4520ba0c40edae/skills/discernment-nudge"
+    },
+    {
+      "kind": "pack",
+      "id": "pstack",
+      "name": "pstack",
+      "description": "58 habilidades de engenharia rigorosa: princípios, revisão, verificação, TDD e subagentes. Instala cada uma como pstack-<nome>.",
+      "category": "coding",
+      "source": "Lauren Tan (cursor/plugins)",
+      "license": "MIT",
+      "prefix": "pstack-",
+      "upstream": "https://github.com/cursor/plugins/tree/792440e8a560a4a3f63748cdee70491ecd412982/pstack"
+    }
+  ]
+}

@@ -205,6 +205,10 @@ export interface HarnessConfig {
   registeredRepos: string[];
   /** When true, new agents are spawned with --permission-mode bypassPermissions. */
   autoMode: boolean;
+  /** The OS sandbox for a Claude agent's shell commands (shared/agentSandbox.ts).
+   *  On when absent. Only the literal false turns it off: then a command can
+   *  write wherever the user account can. Applies when an agent next starts. */
+  agentSandbox?: boolean;
   /** May the orchestrator ("Michael") spin up agents on its own?
    *
    *  0.5.3 (founder, 23 Sep 2026): "Michael cannot spawn temps by default,

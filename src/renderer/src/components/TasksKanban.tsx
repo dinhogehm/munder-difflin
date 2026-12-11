@@ -259,13 +259,15 @@ export function TasksKanban() {
           return (
             <div key={col.key} style={{
               flex: '1 1 0', minWidth: 170, display: 'flex', flexDirection: 'column',
-              background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)'
+              background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
+              borderRadius: 'var(--cth-radius-lg)', overflow: 'hidden'
             }}>
               <div style={{
                 display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px 4px',
-                background: col.accent, boxShadow: 'inset 0 -1px 0 var(--cth-ink-900)',
-                fontFamily: 'var(--cth-font-display)', fontSize: 9, color: 'var(--cth-ink-900)'
+                background: 'var(--cth-cream-200)', boxShadow: 'inset 0 -1px 0 var(--cth-ink-100)',
+                fontFamily: 'var(--cth-font-display)', fontSize: 9, color: 'var(--cth-ink-700)'
               }}>
+                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 'var(--cth-radius-pill)', background: col.accent, flexShrink: 0 }} />
                 {t(col.labelKey)}
                 <span style={{ marginLeft: 'auto', fontSize: 11, fontFamily: 'var(--cth-font-ui)' }}>{cards.length}</span>
               </div>
@@ -424,7 +426,7 @@ export function TaskDetail({ task, all, assigneeName, onMove, onAssign, onClose 
               }}>{task.id}</span>
               <span style={{
                 fontFamily: 'var(--cth-font-display)', fontSize: 8, padding: '2px 6px 1px',
-                background: col.accent, color: 'var(--cth-ink-900)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)'
+                background: 'var(--cth-cream-200)', color: 'var(--cth-ink-900)', boxShadow: `inset 0 0 0 1px ${col.accent}`, borderRadius: 'var(--cth-radius-sm)'
               }}>{t(col.labelKey)}</span>
               {assigneeName
                 ? <PixelBadge status="working" label={assigneeName} />

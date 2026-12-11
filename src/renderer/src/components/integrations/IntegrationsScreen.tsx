@@ -565,7 +565,7 @@ function ItemRow({ row: r, selected, onPick, tile = false }: { row: Row; selecte
       style={{
         width: '100%', display: 'grid', gridTemplateColumns: `${r.compact ? 24 : 32}px minmax(0, 1fr) auto`, gap: '0 9px', alignItems: 'center', margin: 0, padding: 6,
         border: 'none', cursor: 'pointer', font: 'inherit', textAlign: 'start', color: 'var(--cth-ink-900)',
-        boxShadow: selected ? 'inset 3px 0 0 var(--cth-lemon)' : tile ? 'inset 0 0 0 1px var(--cth-ink-300)' : 'none',
+        boxShadow: selected ? 'inset 3px 0 0 var(--cth-accent)' : tile ? 'inset 0 0 0 1px var(--cth-ink-300)' : 'none',
         background: selected ? 'var(--cth-cream-200)' : hover ? 'var(--cth-cream-50)' : tile ? 'var(--cth-cream-100)' : 'transparent'
       }}
     >

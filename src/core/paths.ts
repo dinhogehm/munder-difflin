@@ -20,7 +20,7 @@ export interface OfficePaths {
   bundled(name: BundledName): string;
 }
 
-export type BundledName = 'kg.cjs' | 'kg-core.cjs' | 'skills' | 'models' | 'md-slack-reply.cjs';
+export type BundledName = 'kg.cjs' | 'kg-core.cjs' | 'skills' | 'skill-library' | 'models' | 'md-slack-reply.cjs';
 
 let registered: OfficePaths | null = null;
 

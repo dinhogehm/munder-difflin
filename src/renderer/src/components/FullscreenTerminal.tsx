@@ -19,12 +19,9 @@ import { useAgent } from '@/store/useAgent';
 import { NotepadGlyph } from './agentRow/NotepadGlyph';
 import { agentSliceHook } from '@/store/agentSlices';
 import { ticketOf, useTaskLedger } from '@/store/taskLedger';
-import { EngineMark } from './EngineMark';
-import { ENGINE_NAME } from '@shared/engine';
 import { actionWords } from '@shared/floorActionWord';
-import { modelWord } from '@/store/config';
 import { Ago } from './agentRow/Ago';
-import { ContextGauge, contextPercent, percentColor, segmentsOf } from './agentRow/ContextGauge';
+import { contextPercent, percentColor } from './agentRow/ContextGauge';
 import { useAgentMenu } from './agentRow/AgentContextMenu';
 import { usePtyParser } from '@/hooks/usePtyParser';
 import { useRestoreTeam } from '@/hooks/useRestoreTeam';
@@ -34,6 +31,8 @@ import { useAppTheme, toggleAppTheme } from '@/design/theme';
 import type { HarnessConfig } from '@/store/config';
 import { useRtl } from '@/i18n/useDirection';
 import { windowBarRef } from '@/design/windowChrome';
+import { IconRail, LIST_COLUMN_STYLE, SearchBar, FilterTabs, SectionLabel, statusColor, type ShellView, type StoreSection } from './shell/NuriaShell';
+import { StoreNav, StoreScreen } from './shell/StoreScreen';
 
 /** Roster rail width. A fixed 232px is right on a 14" laptop but reads as a
  *  sliver on a 27" display, where names truncate for no reason — so it tracks
@@ -92,8 +91,8 @@ const repoLookupsInFlight = new Set<string>();
  *  directories that aren't git repos at all. */
 /** What the roster itself needs of an agent to group and order it (0.5.3,
  *  F25 groundwork, Pam's audit): the rows read their own records. */
-type RosterAgent = Pick<Agent, 'id' | 'isGod' | 'cwd' | 'project' | 'name' | 'ptyId'>;
-const useRosterAgents = agentSliceHook(['isGod', 'cwd', 'project', 'name', 'ptyId'] as const);
+type RosterAgent = Pick<Agent, 'id' | 'isGod' | 'cwd' | 'project' | 'name' | 'ptyId' | 'status'>;
+const useRosterAgents = agentSliceHook(['isGod', 'cwd', 'project', 'name', 'ptyId', 'status'] as const);
 function repoKeyOf(agent: RosterAgent): string {
   return repoRootByCwd.get(agent.cwd) || agent.cwd || 'unknown';
 }
@@ -185,6 +184,12 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
   const parser = usePtyParser(agent?.id ?? '__none__');
 
   const repoVersion = useResolvedRepoNames(agents);
+  // The shell: which column the rail shows, the Store's section, the list's
+  // search and filter. View state only, so none of it is persisted.
+  const [view, setView] = useState<ShellView>('agents');
+  const [storeSection, setStoreSection] = useState<StoreSection>('apps');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'active'>('all');
   const scale = rosterScale(useTerminalFontSize());
 
   // Drag-to-reorder, same as the floor strip (native HTML5 DnD, no dep). A plain
@@ -261,12 +266,18 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
   // Insertion order is preserved inside each bucket (it's the user's own
   // drag-reorder from the floor strip) and buckets appear in first-seen order,
   // so the list doesn't reshuffle as statuses change.
+  const isActive = (a: RosterAgent) => a.status !== 'idle' && a.status !== 'sleeping' && a.status !== 'ghost' && a.status !== 'success';
+  const activeCount = agents.filter(isActive).length;
   const { gods, groups } = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const shown = agents.filter((a) =>
+      (filter === 'all' || isActive(a)) &&
+      (!q || a.name.toLowerCase().includes(q) || (a.project ?? '').toLowerCase().includes(q)));
     const godList: RosterAgent[] = [];
     // Keyed by absolute repo root (identity); the label is carried alongside so
     // two same-named repos stay two groups but still read by name.
     const byRepo = new Map<string, { label: string; members: RosterAgent[] }>();
-    for (const a of agents) {
+    for (const a of shown) {
       if (a.isGod) { godList.push(a); continue; }
       const key = repoKeyOf(a);
       const bucket = byRepo.get(key);
@@ -275,7 +286,8 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
     }
     return { gods: godList, groups: [...byRepo.entries()] };
     // repoVersion: rebucket once the async main-repo lookups land.
-  }, [agents, repoVersion]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agents, repoVersion, query, filter]);
 
   // Focus mode: adding (or removing) an agent changes the layout around the
   // focused terminal, but nothing re-fits it, so the grid stays wrong until the
@@ -292,20 +304,6 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
     return () => { cancelAnimationFrame(raf); clearTimeout(late); };
   }, [rosterKey, focusedPtyId]);
 
-  // Esc exits fullscreen
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        // A modal above fullscreen owns the interaction until it closes. Without
-        // this guard, Esc from the Add Agent form unexpectedly exits fullscreen.
-        if (addAgentOpen || editAgentOpen) return;
-        e.preventDefault();
-        setFullscreen(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [addAgentOpen, editAgentOpen, setFullscreen]);
 
   // Focus mode is pointing at something we cannot render. Re-home to another live
   // agent rather than dropping the user out; leave only when nothing is left.
@@ -330,6 +328,14 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
   // sitting inches from the tab you click to switch agents, it was only ever a
   // mis-click waiting to happen. Exiting fullscreen is likewise already covered
   // twice over (Esc, and the terminal toolbar's own fullscreen toggle).
+  const dark = appThemeNow === 'dark';
+  const flipTheme = () => {
+    const next = toggleAppTheme();
+    void window.cth.updateConfig({ terminalTheme: next });
+    // Every theme door tells the running TUIs, or a flip made here never reaches them.
+    notifyThemeChangeAll(next === 'dark' ? 'dark' : 'light');
+  };
+  const openFromStore = (id: string) => { openAgent(id); setView('agents'); };
   return (
     <div style={{
       position: 'fixed', inset: 0,
@@ -339,183 +345,59 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
       flexDirection: 'column',
       paddingTop: 36  // leave room for macOS traffic lights / drag region
     }}>
-      {/* Title bar drag region (so the user can still move the window) */}
+      {/* The window's drag strip: plain, the same surface as the rail. */}
       <div
         ref={windowBarRef}
         className="cth-titlebar-drag cth-window-bar cth-window-bar-flat"
         data-window-bar-color="var(--cth-cream-200)"
         style={{
           position: 'absolute', top: 0, left: 0, right: 0, height: 36,
-          background: 'linear-gradient(180deg, var(--cth-cream-100) 0%, var(--cth-cream-200) 100%)',
-          borderBottom: '1px solid var(--cth-ink-300)',
-          display: 'flex', alignItems: 'center',
-          paddingLeft: 96, paddingRight: 12, gap: 12,
+          background: 'var(--cth-cream-200)',
           userSelect: 'none'
         }}
-      >
-        <span style={{
-          fontFamily: 'var(--cth-font-display)', fontSize: 12, lineHeight: '20px',
-          color: 'var(--cth-ink-900)'
-        }}>MUNDER DIFFLIN · FOCUS MODE</span>
-        {/* Same top-right controls as the main title bar — fullscreen covers
-            it, so theme / exit-fullscreen / IDE must live here too. */}
-        <div className="cth-titlebar-nodrag" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button
-            onClick={toggleRoster}
-            title={rosterCollapsed ? t('fullscreenTerminal.showAgentList') : t('fullscreenTerminal.hideAgentList')}
-            aria-label={rosterCollapsed ? t('fullscreenTerminal.showAgentList') : t('fullscreenTerminal.hideAgentList')}
-            aria-pressed={rosterCollapsed}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 28, height: 28, padding: 0,
-              // Pressed-in when collapsed, so the rail's absence reads as a state
-              // this button is holding rather than something that broke.
-              background: rosterCollapsed ? 'var(--cth-lemon)' : 'var(--cth-paper-100)',
-              boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-              border: 'none', borderRadius: 'var(--cth-radius-md, 2px)', cursor: 'pointer',
-              color: rosterCollapsed ? 'var(--cth-ink-900)' : 'var(--cth-ink-900)'
-            }}
-          >
-            <Icon name="sidebar" size={1} style={{ width: 16, height: 16 }} />
-          </button>
-          <button
-            onClick={() => {
-              const next = toggleAppTheme();
-              void window.cth.updateConfig({ terminalTheme: next });
-              // Focus mode has its OWN theme button, so notifying only from the
-              // title-bar toggle meant a flip made from in here never reached a
-              // running TUI. Both entry points must tell them.
-              notifyThemeChangeAll(next === 'dark' ? 'dark' : 'light');
-            }}
-            title={appThemeNow === 'dark' ? t('fullscreenTerminal.lightTheme') : t('fullscreenTerminal.darkTheme')}
-            aria-label={t('fullscreenTerminal.toggleTheme')}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 28, height: 28, padding: 0,
-              background: 'var(--cth-paper-100)',
-              boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-              border: 'none', borderRadius: 'var(--cth-radius-md, 2px)', cursor: 'pointer',
-              color: 'var(--cth-ink-900)', fontSize: 13, lineHeight: 1
-            }}
-          >
-            {appThemeNow === 'dark' ? '☀' : '☾'}
-          </button>
-          {/* Settings — the main title bar has it, so fullscreen must too:
-              anything reachable in one mode and not the other is a trap. Uses
-              App's existing `cth:open-settings` event rather than a new store
-              action, because this overlay is not a child of App. */}
-          <button
-            className="cth-settings-btn"
-            onClick={() => window.dispatchEvent(new CustomEvent('cth:open-settings'))}
-            title="Settings"
-            aria-label="Settings"
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 28, height: 28, padding: 0,
-              background: 'var(--cth-paper-100)',
-              boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-              border: 'none', borderRadius: 'var(--cth-radius-md, 2px)', cursor: 'pointer',
-              color: 'var(--cth-ink-900)'
-            }}
-          >
-            <svg
-              width="16" height="16" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth={2}
-              strokeLinecap="round" strokeLinejoin="round"
-              aria-hidden="true" focusable="false"
-            >
-              <path d="M15.5 3.5a5 5 0 0 0-6.1 6.1l-5.6 5.6a2.3 2.3 0 1 0 3.2 3.2l5.6-5.6a5 5 0 0 0 6.1-6.1l-3 3-2.2-.6-.6-2.2z" />
-            </svg>
-          </button>
-          <button
-            onClick={() => setFullscreen(null)}
-            title={t('fullscreenTerminal.exitFullscreen')}
-            aria-label={t('fullscreenTerminal.exitFullscreen')}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 28, height: 28, padding: 0,
-              background: 'var(--cth-paper-100)',
-              boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-              border: 'none', borderRadius: 'var(--cth-radius-md, 2px)', cursor: 'pointer',
-              color: 'var(--cth-ink-900)'
-            }}
-          >
-            <Icon name="minimize" size={1} style={{ width: 16, height: 16 }} />
-          </button>
-          {/* v0.3.4: IDE moved to agent level — it lives in each agent's
-              header (see Header below), not in this global bar. */}
-        </div>
-      </div>
+      />
 
-      {/* Body — roster on the left, the focused agent's terminal on the right.
-          A vertical list scales past the handful of agents a horizontal tab bar
-          could show, and grouping by repository is how the user actually thinks
-          about the fleet. */}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', background: 'var(--cth-cream-200)' }}>
+        <IconRail
+          view={view}
+          onView={setView}
+          dark={dark}
+          onToggleTheme={flipTheme}
+          onSettings={() => window.dispatchEvent(new CustomEvent('cth:open-settings'))}
+          listHidden={rosterCollapsed}
+          onToggleList={toggleRoster}
+        />
+        {view === 'store' && <StoreNav section={storeSection} onSection={setStoreSection} />}
         {/* Unmounted rather than width:0 when collapsed — the roster renders a row
             per agent with live status, and keeping a hidden copy mounted would go
-            on doing that work for a rail nobody can see. Remounting is cheap; the
-            terminals live in the pool and are untouched by this. */}
-        {!rosterCollapsed && (
-        <aside style={{
-          width: SIDEBAR_WIDTH, flexShrink: 0,
-          display: 'flex', flexDirection: 'column',
-          background: 'var(--cth-cream-200)',
-          borderRight: '1px solid var(--cth-ink-300)'
-        }}>
-          <div style={{ padding: 8, borderBottom: '1px solid var(--cth-ink-300)' }}>
-            <button
-              onClick={() => setAddAgentOpen(true)}
-              title={t('fullscreenTerminal.addAgent')}
-              style={{
-                width: '100%', height: 32,
-                background: 'var(--cth-cream-100)',
-                border: 'none',
-                boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
-                fontFamily: 'var(--cth-font-ui)',
-                fontSize: 'clamp(14px, 0.7vw, 15px)',
-                color: 'var(--cth-ink-900)',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-                cursor: 'pointer'
-              }}
-            >
-              <Icon name="plus" /> {t('agentStrip.addAgent')}
-            </button>
-          </div>
+            on doing that work for a column nobody can see. */}
+        {view === 'agents' && !rosterCollapsed && (
+        <aside style={LIST_COLUMN_STYLE}>
+          <SearchBar value={query} onChange={setQuery} onAdd={() => setAddAgentOpen(true)} addLabel={t('fullscreenTerminal.addAgent')} />
+          <FilterTabs
+            tabs={[
+              { key: 'all', label: t('shell.all', 'Todos'), count: agents.length },
+              { key: 'active', label: t('shell.active', 'Ativos'), count: activeCount }
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
 
           {menu.element}
-          <div className="cth-scroll-hidden" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px 0' }}>
-            {/* The god agent runs the floor rather than a checkout, so it gets no
-                repository header — it sits alone at the top of the roster. */}
+          <div className="cth-scroll-hidden" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 0 8px' }}>
+            {/* The orchestrator runs the floor rather than a checkout: no repository section. */}
             {gods.map(rowFor)}
             {groups.map(([repoKey, { label, members }]) => (
-              // Repos are the roster's real structure, so they get real
-              // separation — a hairline plus air above, not just a label.
-              <div key={repoKey} style={{ marginTop: 16, paddingTop: 10, borderTop: '1px solid var(--cth-ink-300)' }}>
-                <div
-                  title={repoKey}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 6,
-                    padding: '0 10px 6px',
-                    fontFamily: 'var(--cth-font-display)',
-                    fontSize: scale.group, lineHeight: 1.5,
-                    color: 'var(--cth-ink-500)'
-                  }}
-                >
-                  {/* Native 16px, never a fraction of it: this is pixel art on
-                      a 16-unit grid, so squeezing it to match a 7px label
-                      merged the outline into mush. Dimmed instead of shrunk. */}
-                  <span style={{ flexShrink: 0, display: 'inline-flex', opacity: 0.7 }}>
-                    <Icon name="folder" size={scale.group >= 13 ? 2 : 1} />
-                  </span>
-                  <span style={{
-                    minWidth: 0,
-                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
-                  }}>{label.toUpperCase()}</span>
-                </div>
+              <div key={repoKey} title={repoKey}>
+                <SectionLabel count={members.length}>{label}</SectionLabel>
                 {members.map(rowFor)}
               </div>
             ))}
+            {gods.length === 0 && groups.length === 0 && (
+              <div style={{ padding: '24px 16px', fontFamily: 'var(--cth-font-ui)', fontSize: 13, color: 'var(--cth-ink-500)', textAlign: 'center' }}>
+                {t('shell.noMatch', 'Nenhum agente encontrado.')}
+              </div>
+            )}
           </div>
 
           {/* Last session's team, same as the floor strip — pinned to the bottom
@@ -592,9 +474,12 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
         <div style={{
           flex: 1, minWidth: 0, minHeight: 0,
           display: 'flex', flexDirection: 'column',
-          padding: 12, gap: 10
+          padding: view === 'store' ? 0 : 12, gap: 10,
+          background: 'var(--cth-cream-100)'
         }}>
-          {agent.isGod ? (
+          {view === 'store' ? (
+            <StoreScreen section={storeSection} config={config} onOpenAgent={openFromStore} />
+          ) : agent.isGod ? (
             // Michael runs the floor from the command center — its tabs (tasks,
             // ask me, triggers, memory, graph…) are the whole point of selecting
             // him, and fullscreen used to drop them for a bare terminal.
@@ -628,7 +513,6 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
                       }
                       void window.cth.historyAdd({ agentId: agent.id, cwd: agent.cwd, text: t });
                     }}
-                    onToggleFullscreen={() => setFullscreen(null)}
                     fullscreen
                   />
                 </div>
@@ -737,14 +621,17 @@ export const SidebarRow = memo(function SidebarRow({
   if (!agent) return null;
   const bullets = (agent.note ?? '').split('\n').map(x => x.trim()).filter(Boolean);
   const pct = contextPercent(agent.contextTokens, agent.contextLimit);
-  const segments = pct !== null ? segmentsOf(pct) : Math.min(8, Math.max(0, agent.progress ?? 0));
-  const word = modelWord(agent.provider, agent.model) ?? t('fullscreenTerminal.cliDefault');
   const ticket = ticketOf(tasks, agent.id);
   const crashed = agent.exit?.verdict === 'crashed';
-  const metaSize = Math.max(9, scale.name - 3);
   // What the agent says it is doing, else its status word: a waiting agent
   // with nothing to say is waiting, not idle (Pam's review of #36).
   const liveText = agent.action ? actionWords(agent.action, t) : t(labelKeyByStatus[agent.status]);
+  // The row's second line: how it ended, your held draft, else the last thing
+  // it said, else what it is doing.
+  const lastSaid = (agent.recentAssistantText ?? '').split('\n').map(x => x.trim()).filter(Boolean).pop();
+  const preview = agent.exit
+    ? `${crashed ? t('agentRow.crashed') : agent.exit.verdict === 'finished' ? t('agentRow.finished') : t('agentRow.stopped')}${agent.exit.exitCode !== undefined ? ` · exit ${agent.exit.exitCode}` : agent.exit.signal !== undefined ? ` · signal ${agent.exit.signal}` : ''}`
+    : typing ? t(labelKeyByStatus.typing) : (lastSaid || liveText);
   /** The add control for a row with no note: only while the row is hovered
    *  (global.css), so a control with nothing to edit never floats as a stray
    *  mark. The orchestrator has no note control, as before. */
@@ -761,7 +648,7 @@ export const SidebarRow = memo(function SidebarRow({
       title={t('agentCard.addNote')}
       aria-label={t('agentCard.editNoteAria', { name: agent.name })}
       style={{ flexShrink: 0, display: 'inline-flex', color: 'var(--cth-ink-500)', cursor: 'pointer' }}
-    ><NotepadGlyph size={Math.max(10, metaSize)} /></span>
+    ><NotepadGlyph size={12} /></span>
   ) : null;
   const commitRename = async () => {
     const next = draft.trim();
@@ -792,16 +679,15 @@ export const SidebarRow = memo(function SidebarRow({
         aria-current={active ? 'true' : undefined}
         style={{
           width: '100%',
-          padding: '6px 8px',
-          background: active ? 'var(--cth-cream-100)' : 'transparent',
+          padding: '9px 12px',
+          background: active ? 'var(--cth-cream-200)' : 'transparent',
           border: 'none',
-          boxShadow: active
-            ? 'inset 3px 0 0 var(--cth-ink-900), inset 0 0 0 1px var(--cth-ink-100)'
-            // Insertion cue on the hovered drop target.
-            : over ? 'inset 0 2px 0 var(--cth-ink-900)' : 'none',
+          borderRadius: 0,
+          // Insertion cue on the hovered drop target.
+          boxShadow: over ? 'inset 0 2px 0 var(--cth-accent)' : 'none',
           opacity: dragging ? 0.4 : 1,
-          display: 'flex', alignItems: 'flex-start', gap: 8,
-          cursor: dragActive ? 'grabbing' : 'grab',
+          display: 'flex', alignItems: 'flex-start', gap: 12,
+          cursor: dragActive ? 'grabbing' : 'pointer',
           position: 'relative',
           textAlign: 'left',
           fontFamily: 'var(--cth-font-ui)', fontSize: 13,
@@ -809,19 +695,20 @@ export const SidebarRow = memo(function SidebarRow({
           transition: 'opacity 120ms ease'
         }}
       >
-        <div style={{
-          width: scale.portrait, height: Math.round(scale.portrait * 1.3), flexShrink: 0,
-          background: `var(--cth-${agent.accent}-light)`,
-          boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-          // Anchor the sprite's TOP: the portrait is taller than this tile, and
-          // bottom-anchoring cropped the head — crop feet, not face (v0.3.4).
-          display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-          overflow: 'hidden'
-        }}>
-          <SpritePortrait character={agent.character} scale={scale.portraitScale} />
-        </div>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {/* Line 1: name, BOSS, 1:1, the status chip */}
+        {/* The creature, with the live state as a dot on its corner. */}
+        <span style={{ position: 'relative', width: 42, height: 42, flexShrink: 0, display: 'inline-flex' }}>
+          <SpritePortrait character={agent.character} size={42} />
+          <span
+            title={t(labelKeyByStatus[typing ? 'typing' : agent.status])}
+            style={{
+              position: 'absolute', right: 0, bottom: 1, width: 11, height: 11, borderRadius: 999,
+              background: statusColor(typing ? 'typing' : agent.status),
+              boxShadow: `0 0 0 2px ${active ? 'var(--cth-cream-200)' : 'var(--cth-cream-100)'}`
+            }}
+          />
+        </span>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {/* Line 1: name, role chip, age */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             {renaming ? (
               <input
@@ -837,94 +724,62 @@ export const SidebarRow = memo(function SidebarRow({
                 }}
                 aria-label={t('agentMenu.rename')}
                 style={{
-                  flex: 1, minWidth: 0, height: 20, padding: '1px 4px', boxSizing: 'border-box',
+                  flex: 1, minWidth: 0, height: 22, padding: '1px 6px', boxSizing: 'border-box',
                   border: 'none', outline: 'none', background: 'var(--cth-paper-100)',
-                  boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-                  fontFamily: 'var(--cth-font-display)', fontSize: scale.name, color: 'var(--cth-ink-900)', textTransform: 'uppercase'
+                  boxShadow: 'inset 0 0 0 1px var(--cth-accent)',
+                  fontFamily: 'var(--cth-font-ui)', fontSize: 14, fontWeight: 600, color: 'var(--cth-ink-900)'
                 }}
               />
             ) : (
               <span style={{
-                flex: 1, minWidth: 0,
+                flexShrink: 1, minWidth: 0,
                 whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                fontFamily: 'var(--cth-font-display)',
-                fontSize: scale.name, lineHeight: 1.5
-              }}>{agent.name.toUpperCase()}</span>
+                fontSize: 14, fontWeight: 600, lineHeight: '20px'
+              }}>{agent.name}</span>
             )}
-            {agent.isGod && (
-              <span data-boss style={{
-                fontFamily: 'var(--cth-font-display)', fontSize: 7, lineHeight: '11px',
-                background: 'var(--cth-lemon)', color: 'var(--cth-ink-900)', padding: '1px 4px 0', flexShrink: 0
-              }}>{t('agentCard.boss')}</span>
+            {!renaming && (agent.isGod || agent.description || agent.project) && (
+              <span data-boss={agent.isGod ? '' : undefined} title={agent.description || agent.project} style={{
+                flexShrink: 1, minWidth: 0, maxWidth: '55%',
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                fontSize: 11, lineHeight: '18px', padding: '0 6px', borderRadius: 'var(--cth-radius-sm)',
+                background: agent.isGod ? 'var(--cth-accent-soft)' : 'var(--cth-cream-200)',
+                boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
+                color: agent.isGod ? 'var(--cth-ink-900)' : 'var(--cth-ink-500)'
+              }}>{agent.isGod ? t('shell.orchestrator', 'Orquestrador') : (agent.description || agent.project)}</span>
             )}
             {agent.onHold && (
               <span data-hold title={t('agentRow.oneOnOne')} style={{
-                fontSize: 9, lineHeight: '12px', padding: '0 4px', flexShrink: 0,
-                background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)', color: 'var(--cth-ink-500)'
+                fontSize: 10, lineHeight: '16px', padding: '0 4px', flexShrink: 0, borderRadius: 'var(--cth-radius-sm)',
+                background: 'var(--cth-cream-200)', color: 'var(--cth-ink-500)'
               }}>1:1</span>
             )}
-            {/* Your unsent text outranks the agent's own state here: an idle
-                agent with a draft on its prompt is not idle-and-free, it is
-                idle-and-held, and nothing else on screen said so. */}
-            <PixelBadge status={typing ? 'typing' : agent.status} />
+            <span style={{ flex: 1 }} />
+            <Ago ts={agent.exit ? agent.exit.at : agent.recentTextTs} style={{ flexShrink: 0, fontSize: 12, color: 'var(--cth-ink-500)' }} />
           </div>
-          {/* Line 2: engine, model, percent */}
-          <div data-engine-line style={{
+          {/* Line 2: what it last said or is doing; a dead agent says how it ended */}
+          <div data-live-line={agent.id} title={preview} style={{
             display: 'flex', alignItems: 'center', gap: 6, minWidth: 0,
-            fontSize: metaSize, lineHeight: 1.4, color: 'var(--cth-ink-500)'
+            fontSize: 13, lineHeight: '18px',
+            color: agent.exit && crashed ? 'var(--cth-coral)' : 'var(--cth-ink-500)'
           }}>
-            <EngineMark provider={agent.provider} size={13} title={`${ENGINE_NAME[agent.provider ?? 'claude']} · ${word}`} />
-            <span
-              style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-              title={agent.model ? t('fullscreenTerminal.modelTitle', { model: agent.model }) : t('fullscreenTerminal.cliDefault')}
-            >{word}</span>
-            {pct !== null
-              ? <span data-context-pct title={t('agentRow.contextTitle', { pct })} style={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums', fontWeight: 500, color: percentColor(pct) }}>{pct}%</span>
-              : <span style={{ flexShrink: 0, opacity: 0.7 }}>{t('agentRow.noSession')}</span>}
+            {pct !== null && pct >= 70 && (
+              <span data-context-pct title={t('agentRow.contextTitle', { pct })} style={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums', fontWeight: 500, color: percentColor(pct) }}>{pct}%</span>
+            )}
+            <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{preview}</span>
+            {noteAdd}
           </div>
-          {/* Line 3: the gauge, only with a session */}
-          {pct !== null && (
-            <div style={{ display: 'flex', alignItems: 'center', height: 10 }} title={t('agentRow.contextTitle', { pct })}>
-              <ContextGauge segments={segments} accent={agent.accent} height={5} />
-            </div>
-          )}
-          {/* Line 4: the ticket */}
+          {/* Its ticket, when it has one */}
           {ticket && (
-            <div data-ticket={ticket.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: Math.max(10, metaSize + 1), lineHeight: 1.35, color: 'var(--cth-ink-900)' }}>
+            <div data-ticket={ticket.id} style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-700)' }}>
               <span
                 role="link" tabIndex={-1}
                 onClick={(e) => { e.stopPropagation(); openTaskDetail(ticket.id); }}
-                style={{ flexShrink: 0, fontFamily: 'var(--cth-font-mono)', fontSize: Math.max(9, metaSize - 1), color: 'var(--cth-ink-500)', cursor: 'pointer' }}
+                style={{ flexShrink: 0, fontFamily: 'var(--cth-font-mono)', fontSize: 11, color: 'var(--cth-accent-text)', cursor: 'pointer' }}
               >{ticket.id}</span>
               <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={ticket.title}>{ticket.title}</span>
             </div>
           )}
-          {/* Line 5: the live action and its age; a dead agent gets the strip instead */}
-          {!agent.exit && (
-            <div data-live-line={agent.id} title={agent.action ? liveText : undefined} style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, fontSize: metaSize + 1, lineHeight: 1.35, color: 'var(--cth-ink-500)' }}>
-              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{liveText}</span>
-              <Ago ts={agent.recentTextTs} />
-              {noteAdd}
-            </div>
-          )}
-          {agent.exit && (
-            <div data-crashed-strip role="status" style={{
-              marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0,
-              padding: '3px 6px', fontSize: metaSize + 1, lineHeight: 1.35,
-              background: 'var(--cth-coral-light)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)', color: 'var(--cth-ink-900)'
-            }}>
-              <b style={{ flexShrink: 0, fontFamily: 'var(--cth-font-display)', fontSize: 7, fontWeight: 400 }}>{crashed ? t('agentRow.crashed') : agent.exit.verdict === 'finished' ? t('agentRow.finished') : t('agentRow.stopped')}</b>
-              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {agent.exit.exitCode !== undefined ? `exit ${agent.exit.exitCode}` : agent.exit.signal !== undefined ? `signal ${agent.exit.signal}` : ''}
-              </span>
-              <Ago ts={agent.exit.at} />
-              {noteAdd}
-            </div>
-          )}
-          {/* The note, when there is one: a paper block with the notepad glyph
-              in front and one bullet per line (founder, 23 Sep: the note must
-              look different from the live line). Clicking it opens the editor
-              beside the row; the orchestrator's note is read only, as before. */}
+          {/* The private note, when there is one: its first line, click to edit. */}
           {bullets.length > 0 && (
             <div
               data-agent-note={agent.id}
@@ -937,24 +792,14 @@ export const SidebarRow = memo(function SidebarRow({
               title={agent.isGod ? agent.note : t('agentCard.editNote')}
               aria-label={agent.isGod ? undefined : t('agentCard.editNoteAria', { name: agent.name })}
               style={{
-                display: 'flex', gap: 6, alignItems: 'flex-start', minWidth: 0, marginTop: 2,
-                padding: '3px 6px',
-                background: notePosition ? 'var(--cth-cream-200)' : 'var(--cth-cream-100)',
-                boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
-                color: 'var(--cth-ink-700)', cursor: agent.isGod ? 'default' : 'pointer'
+                display: 'flex', gap: 6, alignItems: 'center', minWidth: 0,
+                fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-700)', cursor: agent.isGod ? 'default' : 'pointer'
               }}
             >
-              <NotepadGlyph size={Math.max(10, scale.note)} style={{ marginTop: 2, opacity: 0.75 }} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {bullets.map((line, i) => (
-                  <span key={i} title={line} style={{ display: 'flex', gap: 5, alignItems: 'baseline', fontSize: scale.note, lineHeight: 1.35 }}>
-                    <span style={{ flexShrink: 0, color: 'var(--cth-ink-500)' }}>▪</span>
-                    {/* Exactly one line per bullet: a wrapping row would make the
-                        roster's height jump around as notes are typed. */}
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{line}</span>
-                  </span>
-                ))}
-              </div>
+              <NotepadGlyph size={11} style={{ opacity: 0.7, flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {bullets.join(' · ')}
+              </span>
             </div>
           )}
         </div>
@@ -1068,14 +913,22 @@ function Header({ agent, onEdit }: { agent: Agent; onEdit: () => void }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 12,
-      padding: '6px 10px',
-      background: 'var(--cth-cream-50)',
-      boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)'
+      padding: '4px 2px 10px',
+      boxShadow: 'inset 0 -1px 0 var(--cth-ink-100)'
     }}>
-      <span style={{
-        fontFamily: 'var(--cth-font-display)', fontSize: 10, lineHeight: '16px',
-        color: 'var(--cth-ink-900)'
-      }}>{agent.name.toUpperCase()}</span>
+      <SpritePortrait character={agent.character} size={32} />
+      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <span style={{
+          fontFamily: 'var(--cth-font-ui)', fontSize: 15, fontWeight: 600, lineHeight: '20px',
+          color: 'var(--cth-ink-900)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+        }}>{agent.name}</span>
+        {(agent.description || agent.project) && (
+          <span style={{
+            fontFamily: 'var(--cth-font-ui)', fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)',
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 420
+          }}>{agent.description || agent.project}</span>
+        )}
+      </span>
       {/* Edit belongs with the NAME, not with the action cluster on the right:
           it changes who this agent is, and the right-hand group is things you do
           with the agent. Icon-only because it sits inside the identity line —

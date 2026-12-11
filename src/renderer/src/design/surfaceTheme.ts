@@ -47,9 +47,9 @@ const SURFACE_TOKENS = {
 } as const;
 
 const SURFACE_FALLBACK = {
-  background: '#FCFAF0', foreground: '#1A1320', selectionBackground: '#FFEC99',
-  border: '#A899B5', dim: '#6B5878', gutter: '#FFF8E7', lineHighlight: '#FFF8E7',
-  cursor: '#D96A62'
+  background: '#FFFFFF', foreground: '#1F2937', selectionBackground: '#DBEAFE',
+  border: '#9CA3AF', dim: '#636B78', gutter: '#F9FAFB', lineHighlight: '#F9FAFB',
+  cursor: '#2563EB'
 };
 
 export type Surface = Record<keyof typeof SURFACE_TOKENS, string>;
@@ -71,21 +71,21 @@ export interface AnsiSet {
    terminal) were otherwise invisible on cream. minimumContrastRatio (terminalPool)
    adjusts per-cell foreground on top of this. */
 const OFFICE_LIGHT: AnsiSet = {
-  black: '#1A1320', red: '#D1453B', green: '#20904B', yellow: '#9C6B00',
-  blue: '#2B6CB0', magenta: '#8A5CF0', cyan: '#1F9C94', white: '#3A2F44',
-  brightBlack: '#6B5878', brightRed: '#E0584E', brightGreen: '#2E9E54',
+  black: '#1F2937', red: '#DC2626', green: '#20904B', yellow: '#9C6B00',
+  blue: '#2B6CB0', magenta: '#8A5CF0', cyan: '#1F9C94', white: '#4B5563',
+  brightBlack: '#636B78', brightRed: '#E0584E', brightGreen: '#2E9E54',
   brightYellow: '#B8860B', brightBlue: '#3B7DC4', brightMagenta: '#9B72F2',
-  brightCyan: '#2BA89F', brightWhite: '#1A1320'
+  brightCyan: '#2BA89F', brightWhite: '#1F2937'
 };
 
 /* Office dark — muted: recognisable hues, no fluorescing on the
    dark ground; brights are one legible step up, not pastels. */
 const OFFICE_DARK: AnsiSet = {
-  black: '#222229', red: '#E08C82', green: '#74C096', yellow: '#CFAA57',
-  blue: '#6FB3C4', magenta: '#A896E3', cyan: '#6FB3C4', white: '#DEDBD6',
-  brightBlack: '#96919F', brightRed: '#EBA39C', brightGreen: '#96CDA9',
+  black: '#292929', red: '#F87171', green: '#4ADE80', yellow: '#FBBF24',
+  blue: '#60A5FA', magenta: '#C084FC', cyan: '#22D3EE', white: '#D4D4D4',
+  brightBlack: '#A3A3A3', brightRed: '#FCA5A5', brightGreen: '#96CDA9',
   brightYellow: '#E5C87E', brightBlue: '#8FC5D1', brightMagenta: '#C0B3EB',
-  brightCyan: '#8FC5D1', brightWhite: '#EFEDE9'
+  brightCyan: '#67E8F9', brightWhite: '#FAFAFA'
 };
 
 const ANSI: Record<AppTheme, AnsiSet> = { light: OFFICE_LIGHT, dark: OFFICE_DARK };

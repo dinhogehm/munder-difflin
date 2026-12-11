@@ -36,6 +36,7 @@ import { codexFolderListing, codexFoldersNeedingOk, codexLayerLoads, codexLayers
 import { HistoryService } from './historyService';
 import { sessionTurnRead } from './sessionTurn';
 import { installSkill, listLocalSkills, loadCatalog, uninstallSkill, type LocalSkill } from './skills';
+import { installFromLibrary, listLibrary } from './skillLibrary';
 import type { CodexHeldState, CodexWaitingFolder } from '../shared/codexFolders';
 import type { GraphicsStatusView } from '../shared/graphicsMode';
 import { createMissionScheduler, mergeSavedMissions, startArmingWatch, type ArmingWatch } from './automationArming';
@@ -4235,7 +4236,7 @@ function createWindow(opts: { floor?: boolean } = {}): BrowserWindow {
     minWidth: MIN_WIN.width,
     minHeight: MIN_WIN.height,
     title: officeTitle(),
-    backgroundColor: '#FFF8E7',
+    backgroundColor: '#F9FAFB',
     ...windowFrame(),
     show: false,
     webPreferences: {
@@ -5699,6 +5700,14 @@ ipcMain.handle('skills:catalog', (_evt, force: unknown) =>
 ipcMain.handle('skills:install', (_evt, url: unknown, name: unknown) => {
   if (typeof url !== 'string' || typeof name !== 'string') return { ok: false as const, error: 'bad request' };
   return installSkill(url, name);
+});
+// The library that ships with the app (resources/skill-library, skillLibrary.ts).
+ipcMain.handle('skills:library', () => {
+  try { return listLibrary(officePaths().bundled('skill-library')); } catch (e) { console.error('[skills] library scan failed:', e); return []; }
+});
+ipcMain.handle('skills:installLibrary', (_evt, id: unknown) => {
+  if (typeof id !== 'string') return { ok: false as const, error: 'bad request' };
+  return installFromLibrary(officePaths().bundled('skill-library'), id);
 });
 ipcMain.handle('skills:uninstall', (_evt, path: unknown) => {
   if (typeof path !== 'string') return { ok: false as const, error: 'bad request' };

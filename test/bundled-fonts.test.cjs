@@ -47,7 +47,8 @@ test('the OFL license and attribution ship with the fonts', () => {
 
 test('@font-face points at the bundled files, not a URL', () => {
   const css = read('src/renderer/src/design/fonts.css');
-  assert.equal((css.match(/@font-face/g) || []).length, 3);
+  // Three files, four faces: Inter is declared twice (fonts.css, the display slot).
+  assert.equal((css.match(/@font-face/g) || []).length, 4);
   for (const f of FILES) assert.ok(css.includes(f), `fonts.css does not reference ${f}`);
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /https?:/);
 });
