@@ -69,11 +69,17 @@ test('a god↔hookless-worker relay loop is bounded and hops climbs to the cap',
   });
 
   const hopsSeen = [];
+  // The bounce this pass delivered is the one not seen yet. Not "the last in
+  // the inbox": a message id is a millisecond stamp plus a random suffix, so
+  // two bounces written in the same millisecond list in random order, and the
+  // last one can be the previous pass's.
+  const relayed = new Set();
   for (let i = 1; i <= RELAYS; i++) {
     hive.routeOnce();
     const bounces = hive.inbox('god-1').filter((m) => m.subject.startsWith('[undeliverable'));
-    const bounce = bounces[bounces.length - 1] ?? null;
-    if (bounces.length < i) break; // post-fix: the fuse dropped the relay — loop is bounded
+    const bounce = bounces.find((m) => !relayed.has(m.id)) ?? null;
+    if (!bounce) break; // post-fix: the fuse dropped the relay — loop is bounded
+    relayed.add(bounce.id);
     hopsSeen.push(bounce.hops);
     writeOutbox(outbox('god-1'), `relay-${String(i).padStart(3, '0')}.json`, {
       to: 'hopless-1',
