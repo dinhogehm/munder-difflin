@@ -1,5 +1,5 @@
-appId: in.munderdiffl.app
-productName: Munder Difflin
+appId: run.nuria.agents
+productName: Nuria Agents
 copyright: Copyright © 2026 Chaitanya Giri
 
 # Notarize + staple after signing, but only when APPLE_* creds are in the env.

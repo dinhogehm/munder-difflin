@@ -370,7 +370,7 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
               width: 28, height: 28, padding: 0,
               // Pressed-in when collapsed, so the rail's absence reads as a state
               // this button is holding rather than something that broke.
-              background: rosterCollapsed ? 'var(--cth-lemon)' : 'var(--cth-paper-100)',
+              background: rosterCollapsed ? 'var(--cth-accent-soft)' : 'var(--cth-paper-100)',
               boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
               border: 'none', borderRadius: 'var(--cth-radius-md, 2px)', cursor: 'pointer',
               color: rosterCollapsed ? 'var(--cth-ink-900)' : 'var(--cth-ink-900)'
@@ -854,7 +854,7 @@ export const SidebarRow = memo(function SidebarRow({
             {agent.isGod && (
               <span data-boss style={{
                 fontFamily: 'var(--cth-font-display)', fontSize: 7, lineHeight: '11px',
-                background: 'var(--cth-lemon)', color: 'var(--cth-ink-900)', padding: '1px 4px 0', flexShrink: 0
+                background: 'var(--cth-accent-soft)', color: 'var(--cth-ink-900)', padding: '1px 4px 0', flexShrink: 0
               }}>{t('agentCard.boss')}</span>
             )}
             {agent.onHold && (

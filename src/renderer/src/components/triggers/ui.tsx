@@ -55,7 +55,7 @@ export function Hint({ children }: { children: ReactNode }) {
 }
 
 export function Chip({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'on' | 'off' }) {
-  const bg = tone === 'on' ? 'var(--cth-lemon)' : tone === 'off' ? 'var(--cth-cream-200)' : 'var(--cth-cream-100)';
+  const bg = tone === 'on' ? 'var(--cth-accent-soft)' : tone === 'off' ? 'var(--cth-cream-200)' : 'var(--cth-cream-100)';
   const line = tone === 'on' ? 'var(--cth-ink-900)' : 'var(--cth-ink-100)';
   return (
     <span style={{
@@ -89,7 +89,7 @@ export function Toggle({ on, onClick, onLabel, offLabel }: {
       onClick={onClick}
       style={{
         padding: '2px 8px 1px', border: 'none', cursor: 'pointer', flexShrink: 0,
-        background: on ? 'var(--cth-lemon)' : 'var(--cth-cream-200)',
+        background: on ? 'var(--cth-accent-soft)' : 'var(--cth-cream-200)',
         boxShadow: `inset 0 0 0 1px ${on ? 'var(--cth-ink-900)' : 'var(--cth-ink-700)'}`,
         fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-900)'
       }}

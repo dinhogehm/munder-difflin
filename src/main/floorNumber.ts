@@ -4,7 +4,7 @@
  * name under a Dock icon comes from the app bundle and cannot change at run
  * time, so each floor carries a number instead: the main install is 1 and a
  * floor takes the lowest free number from 2 up. The number goes on the Dock
- * icon as a badge and into the window title ("Munder Difflin 2"), which the
+ * icon as a badge and into the window title ("Nuria Agents 2"), which the
  * Window menu, Mission Control and the Dock's right click list all show. With
  * one office open nothing changes: no badge, the plain name.
  *
@@ -16,7 +16,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const FLOOR_NUMBERS_FILE = 'floor-numbers.json';
-export const APP_TITLE = 'Munder Difflin';
+export const APP_TITLE = 'Nuria Agents';
 
 export type FloorNumbers = Record<string, { pid: number; dataDir: string }>;
 

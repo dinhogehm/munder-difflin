@@ -52,7 +52,7 @@ const paths: Record<IconName, IconDef> = {
     ink:   'M13 1h2v1h-2zM1 2h10v1h-10zM12 2h2v1h-2zM1 3h1v1h-1zM11 3h2v1h-2zM1 4h1v1h-1zM10 4h2v1h-2zM1 5h1v1h-1zM9 5h2v1h-2zM1 6h1v1h-1zM3 6h5v1h-5zM9 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM3 9h5v1h-5zM10 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM1 11h1v1h-1zM10 11h1v1h-1zM1 12h1v1h-1zM3 12h5v1h-5zM10 12h1v1h-1zM1 13h1v1h-1zM10 13h1v1h-1zM1 14h1v1h-1zM10 14h1v1h-1zM1 15h10v1h-10z'
   },
   pause: {
-    accentColor: 'var(--cth-lemon)',
+    accentColor: 'var(--cth-accent)',
     ink:   'M4 3h3v10H4V3zm5 0h3v10H9V3z'
   },
   play: {
@@ -64,14 +64,14 @@ const paths: Record<IconName, IconDef> = {
     ink:   'M7 1h2v1h1v1h1v6h1v2H3V9h1V3h1V2h1V1h1zm0 12h2v2H7v-2z'
   },
   folder: {
-    accentColor: 'var(--cth-lemon)',
+    accentColor: 'var(--cth-accent)',
     ink:   'M1 3h6v1h8v9H1V3zm1 1v8h12V5H6V4H2z'
   },
   // Picture frame with a stepped mountain and a sun. The frame's two subpaths
   // cut a hole via evenodd (same trick as `terminal`); the mountain rows sit
   // inside that hole, so each adds a third crossing and fills again.
   image: {
-    accentColor: 'var(--cth-lemon)',
+    accentColor: 'var(--cth-accent)',
     accent: 'M4 5h2v2H4V5z',
     ink:   'M1 2h14v12H1V2zm1 1v10h12V3H2zM8 6h2v1H8zM7 7h4v1H7zM6 8h6v1H6zM5 9h8v1H5zM4 10h9v2H4z'
   },
@@ -100,7 +100,7 @@ const paths: Record<IconName, IconDef> = {
     ink:   'M8 1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-1v1H8v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V9H1V8h1V7h1V6h1V5h1V4h1V3h1V2h1V1zm0 2v1H7v1H6v1H5v1H4v1H3v1h1v1h1v1h1v1h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1V9h1V8h-1V7h-1V6h-1V5h-1V4h-1V3h-1V2H8z'
   },
   sparkle: {
-    accentColor: 'var(--cth-lemon)',
+    accentColor: 'var(--cth-accent)',
     ink:   'M8 1h1v3h3v1H9v3H8V5H5V4h3V1zm-4 8h1v2h2v1H5v2H4v-2H2v-1h2V9zm8-1h1v2h2v1h-2v2h-1v-2H10v-1h2V8z'
   },
   expand: {
@@ -114,13 +114,13 @@ const paths: Record<IconName, IconDef> = {
   // Wall clock at five o'clock — closing time. Ring as an evenodd cutout,
   // hands as a second subpath (minute hand up, hour hand toward 5).
   clock: {
-    accentColor: 'var(--cth-lemon)',
+    accentColor: 'var(--cth-accent)',
     ink:   'M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2V8H1V6h1V4h1V2h2V1zm0 2H4v1H3v2H2v4h1v2h1v1h1v1h6v-1h1v-1h1v-2h1V6h-1V4h-1V3h-1V2H5v1zm2 1h2v4h2v1h1v1h-1v1h-1v-1H9v1H7V4z'
   },
   // Ruled page — the trigger-history ledger. Frame as an evenodd cutout, three
   // written lines inside it (the last one short, like a part-filled entry).
   ledger: {
-    accentColor: 'var(--cth-lemon)',
+    accentColor: 'var(--cth-accent)',
     ink:   'M2 1h12v14H2V1zM3 2v12h10V2H3zM5 4h6v1H5zM5 7h6v1H5zM5 10h4v1H5z'
   },
   // Microphone: a solid capsule head, an open cradle, a stem, and a base.

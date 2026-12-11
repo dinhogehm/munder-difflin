@@ -1,46 +1,45 @@
 /* Design tokens — mirrors tokens.ts. Update both together. */
 :root {
-  /* Base */
-  --cth-cream-50:  #FFFDF5;
-  --cth-cream-100: #FFF8E7;
-  --cth-cream-200: #F4E9C7;
-  --cth-cream-300: #E8D9A0;
-  --cth-paper-100: #FCFAF0;
-  --cth-paper-200: #F0EAD2;
+  /* Base: the Nuria neutrals. White content on a near-white ground. */
+  --cth-cream-50:  #FFFFFF;
+  --cth-cream-100: #F9FAFB;
+  --cth-cream-200: #F3F4F6;
+  --cth-cream-300: #E5E7EB;
+  --cth-paper-100: #FFFFFF;
+  --cth-paper-200: #F5F5F5;
 
   /* Ink */
-  --cth-ink-900: #1A1320;
-  --cth-ink-700: #3D2E4A;
-  --cth-ink-500: #6B5878;
-  --cth-ink-300: #A899B5;
-  --cth-ink-100: #D9CFE0;
+  --cth-ink-900: #1F2937;
+  --cth-ink-700: #4B5563;
+  --cth-ink-500: #636B78;
+  --cth-ink-300: #9CA3AF;
+  --cth-ink-100: #E5E7EB;
 
-  /* Accents — v0.3.4 recalibration: same hues, professional saturation.
-     The originals (#FFD93D, #FF6B6B, …) were full-saturation arcade tones that
-     read as noise at UI density; these sit in the calmer band that products
-     like Linear/Radix use — recognizable color, no glare. */
-  --cth-coral: #D96A62;       --cth-coral-light: #F3D3CD;
-  --cth-mint:  #5CA97A;       --cth-mint-light:  #D2E7DA;
-  --cth-sky:   #4F9FAF;       --cth-sky-light:   #CFE5E9;
-  --cth-lemon: #DCAB3C;       --cth-lemon-light: #F3E4BC;
-  --cth-lilac: #9482D3;       --cth-lilac-light: #E0DAF2;
-  --cth-peach: #D99168;       --cth-peach-light: #F3DACA;
+  /* The six named hues, from the Nuria palette. `lemon` is the WARNING amber
+     (a gauge between mint and coral, a "hot" limit); it is not the accent.
+     `coral` is the error red, `mint` success. */
+  --cth-coral: #DC2626;       --cth-coral-light: #FEE2E2;
+  --cth-mint:  #16A34A;       --cth-mint-light:  #DCFCE7;
+  --cth-sky:   #0891B2;       --cth-sky-light:   #CFFAFE;
+  --cth-lemon: #D97706;       --cth-lemon-light: #FEF3C7;
+  --cth-lilac: #9333EA;       --cth-lilac-light: #F3E8FF;
+  --cth-peach: #EA580C;       --cth-peach-light: #FFEDD5;
 
   /* Status — same recalibration; hue meanings unchanged */
-  --cth-status-idle:     #A199AB;
+  --cth-status-idle:     #9CA3AF;
   --cth-status-sleeping: var(--cth-status-idle);
   --cth-status-sleeping-tint: var(--cth-status-idle-tint);
   --cth-dot-idle:        var(--cth-status-idle);      /* 0.5.3 bug 16, see the professional blocks */
-  --cth-status-thinking: #4F9FAF;
-  --cth-status-working:  #DCAB3C;
+  --cth-status-thinking: #0891B2;
+  --cth-status-working:  #D97706;
   --cth-dot-working:     var(--cth-status-working);
-  --cth-status-waiting:  #6D87D6;
-  --cth-status-blocked:  #D96A62;
-  --cth-status-success:  #5CA97A;
-  --cth-status-ghost:    #D9D3DE;
-  --cth-status-compacting: #8F7CC7; /* #5C — mid-/compact, "boxing up context" */
-  --cth-status-looping:    #D6903F; /* #5C — circuit-breaker armed (runaway) */
-  --cth-status-typing:     #C89838; /* unsent text on the prompt — queue is held */
+  --cth-status-waiting:  #4F46E5;
+  --cth-status-blocked:  #DC2626;
+  --cth-status-success:  #16A34A;
+  --cth-status-ghost:    #D1D5DB;
+  --cth-status-compacting: #9333EA;
+  --cth-status-looping:    #EA580C;
+  --cth-status-typing:     #B45309;
 
   /* Spacing */
   --cth-space-0: 0px;
@@ -53,12 +52,12 @@
   --cth-space-7: 48px;
   --cth-space-8: 64px;
 
-  /* Type — v0.3.4: Press Start 2P stays as the BRAND face for small caps
-     labels; everything the user actually reads is Inter (UI) and JetBrains
-     Mono (code/terminal). Pixelify/VT323 were the main readability drag. */
-  /* Press Start 2P is latin-only by design. CJK and Arabic text in a display
-     slot falls through to a system face rather than to generic monospace. */
-  --cth-font-display: "Press Start 2P", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", monospace;
+  /* Type. The display slot (titles, tabs, small labels) used to be the pixel
+     face Press Start 2P. It is now "Inter Display": the same Inter file under
+     a second name that draws it larger (fonts.css says why), so the sizes the
+     components ask for, written for the pixel face, still read. Everything the
+     user reads is Inter (UI) and JetBrains Mono (code/terminal). */
+  --cth-font-display: "Inter Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", sans-serif;
   --cth-font-ui:      "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", sans-serif;
   --cth-font-mono:    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, "PingFang SC", "Microsoft YaHei", "Noto Sans Mono CJK SC", "Noto Sans CJK SC", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI Historic", monospace;
 
@@ -99,26 +98,30 @@
   --cth-lh-body-sm:    18px;
   --cth-lh-mono:       20px;
 
-  /* Hard drop shadow — no blur, softer than before */
-  --cth-shadow-hard: 3px 3px 0 rgba(26, 19, 32, 0.14);
+  /* Elevation: a soft two-layer shadow. The token keeps its old name. */
+  --cth-shadow-hard: 0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -2px rgba(0, 0, 0, 0.10);
+
+  /* Corners. Controls and cards are rounded; these are the steps. */
+  --cth-radius-sm: 4px;
+  --cth-radius-md: 8px;
+  --cth-radius-lg: 12px;
+  --cth-radius-xl: 16px;
+  --cth-radius-pill: 999px;
 
   /* Panel borders — v0.3.4: single hairlines. The old three-layer package
      boxed every surface in thick chrome; structure now comes from surface
      contrast, not outlines. Dialogs keep one slightly stronger line. */
   --cth-panel-border:          inset 0 0 0 1px var(--cth-ink-300);
-  /* Text that sits ON an accent fill (a selected tab, a filled chip). The
-     accents are LIGHT surfaces in BOTH themes, so this is dark in both — using
-     ink-900 here inverts with the theme and paints near-white on a pale accent,
-     which is the one place the theme switch actively hurts legibility. */
-  --cth-on-accent: #1A1320;
-  /* The accent names some screens read. Classic's accent is its lemon,
-     mixed from tokens the dark theme restates, so one definition serves both
-     themes. */
-  --cth-accent: var(--cth-lemon);
-  --cth-accent-hover: color-mix(in srgb, var(--cth-lemon) 80%, white);
+  /* Text that sits ON the accent fill: white, in both themes. */
+  --cth-on-accent: #FFFFFF;
+  /* The accent: Nuria blue, kept for the primary action, focus and selection.
+     `accent-soft` is the selected fill that dark-on-light text sits on.
+     Stated outright in both themes; the dark block restates them. */
+  --cth-accent: #2563EB;
+  --cth-accent-hover: #1D4ED8;
   --cth-accent-ink: var(--cth-on-accent);
-  --cth-accent-text: color-mix(in srgb, var(--cth-lemon) 55%, var(--cth-ink-900));
-  --cth-accent-soft: color-mix(in srgb, var(--cth-lemon) 20%, var(--cth-cream-50));
+  --cth-accent-text: #2563EB;
+  --cth-accent-soft: #DBEAFE;
 
   --cth-panel-border-inset:    inset 0 0 0 1px var(--cth-ink-100);
   --cth-panel-border-terminal: inset 0 0 0 1px var(--cth-ink-300);
@@ -126,79 +129,73 @@
 }
 
 /* ── Dark theme ──────────────────────────────────────────────────────────────
-   One token swap darkens the WHOLE app. Shades of black with a near-white text
-   ramp, tuned for READABILITY first and measured rather than eyeballed. Stamped
-   by design/theme.ts as data-cth-theme on <html>; the terminal palette and
-   per-agent Claude session themes follow the same switch.
+   One token swap darkens the WHOLE app. Stamped by design/theme.ts as
+   data-cth-theme on <html>; the terminal palette and per-agent Claude session
+   themes follow the same switch.
 
-   THE BUG THIS FIXES. Text was never the problem — ink-900 measured 11-14:1 and
-   ink-700 8-9.6:1 against every surface. `ink-300` was, at 1.73-2.09:1. That
-   token is not decoration: it is this app's entire structural language, used
-   187 times and 93 of those as `inset 0 0 0 1px` — the border on every button,
-   input, panel, card and chip. Below ~3:1 a 1px line is not perceivable, so in
-   dark mode the edges defining every control simply were not there, and the UI
-   read as flat washes of grey. ink-300 is now 3.12-3.59:1 and ink-100 stays
-   deliberately quieter (1.47-1.69:1) for dividers that should recede.
-
-   NOT BLACK, AND NOT WHITE. A first pass took the ground to #0E0E11 and text to
-   #EDECEA, which measured beautifully and read as harsh: near-black behind
-   near-white is maximum contrast, and maximum contrast is not the same as
-   comfortable. The ground now sits at luminance 0.009-0.020 (visibly lifted off
-   black, still unambiguously a dark theme) and text at 0.71 rather than 0.84 —
-   a warm off-white. Everything still clears its floor with room to spare.
-
-   Every value below is verified against WCAG contrast for the five surfaces it
-   can appear on: body text >= 4.5, structural borders >= 3.0. Accents are held
-   to a narrow luminance band (0.36-0.44) so no single hue fluoresces against
-   the black and colour never becomes the thing carrying the layout. */
+   Two rules the values below keep, both checked by
+   test/facelift-contrast.test.cjs:
+     - text is 4.5:1 or more on every surface it can sit on;
+     - ink-300 is 3:1 or more, because it is the 1px border of every button,
+       input, panel and chip, and below that a hairline is not seen.
+   The ground is lifted off black and the text is off white: maximum contrast
+   is not the same as comfortable. */
 :root[data-cth-theme='dark'] {
-  /* Base surfaces — a graded elevation ramp, darkest where light mode was
-     lightest. Neutral with a whisper of the brand's violet warmth. */
-  --cth-cream-50:  #17171B;   /* app ground — dark, deliberately NOT black */
-  --cth-cream-100: #1D1D22;
-  --cth-cream-200: #26262C;
-  --cth-cream-300: #313139;
-  --cth-paper-100: #1A1A1F;   /* cards, inputs, terminals */
-  --cth-paper-200: #222229;
+  /* Base surfaces: the Nuria neutral greys (no blue tint), a graded ramp.
+     Never pure black. */
+  --cth-cream-50:  #141414;
+  --cth-cream-100: #1A1A1A;
+  --cth-cream-200: #292929;
+  --cth-cream-300: #3A3A3A;
+  --cth-paper-100: #171717;
+  --cth-paper-200: #1F1F1F;
 
-  /* Ink → off-white text ramp (never #FFF — glare) */
-  --cth-ink-900: #DEDBD6;   /* 10.9-13.0:1 — primary text, warm off-white */
-  --cth-ink-700: #B3B0AC;   /*  7.0-8.3:1  — secondary text */
-  --cth-ink-500: #96919F;   /*  4.9-5.8:1  — tertiary / hints */
-  --cth-ink-300: #787684;   /*  3.4-4.0:1  — BORDERS. must stay >= 3.0 */
-  --cth-ink-100: #3E3D46;   /*  1.4-1.7:1  — dividers, meant to recede */
+  /* Ink: a near-white text ramp. ink-300 is the BORDER of every
+     control and stays at 3:1 or more on every surface; ink-100 is the divider
+     that should recede. test/facelift-contrast.test.cjs holds both floors. */
+  --cth-ink-900: #FAFAFA;
+  --cth-ink-700: #D4D4D4;
+  --cth-ink-500: #A3A3A3;
+  --cth-ink-300: #737373;
+  --cth-ink-100: #333333;
 
   /* Accents — one step lighter/softer than the light set so they read on dark
      without fluorescing */
-  --cth-coral: #E08C82;       --cth-mint:  #74C096;
-  --cth-sky:   #6FB3C4;       --cth-lemon: #CFAA57;
-  --cth-lilac: #A896E3;       --cth-peach: #DFA57F;
+  --cth-coral: #F87171;       --cth-mint:  #4ADE80;
+  --cth-sky:   #22D3EE;       --cth-lemon: #FBBF24;
+  --cth-lilac: #C084FC;       --cth-peach: #FB923C;
 
   /* Accent "-light" fills double as chip/selection backgrounds — deep muted
      versions so light text (ink-900) stays readable on top. */
-  --cth-coral-light: #3B2724;
-  --cth-mint-light:  #1E3227;
-  --cth-sky-light:   #1F3238;
-  --cth-lemon-light: #332C1D;
-  --cth-lilac-light: #2B2740;
-  --cth-peach-light: #352822;
+  --cth-coral-light: #450A0A;
+  --cth-mint-light:  #052E16;
+  --cth-sky-light:   #083344;
+  --cth-lemon-light: #451A03;
+  --cth-lilac-light: #3B0764;
+  --cth-peach-light: #431407;
 
   /* Status — dark-tuned counterparts (same hue language) */
-  --cth-status-idle:     #6F6C77;
+  --cth-status-idle:     #737373;
   --cth-dot-idle:        var(--cth-status-idle);
-  --cth-status-thinking: #64ACBB;
-  --cth-status-working:  #D8B052;
+  --cth-status-thinking: #22D3EE;
+  --cth-status-working:  #FBBF24;
   --cth-dot-working:     var(--cth-status-working);
-  --cth-status-waiting:  #8095DC;
-  --cth-status-blocked:  #DF8078;
-  --cth-status-success:  #6FB88B;
+  --cth-status-waiting:  #818CF8;
+  --cth-status-blocked:  #F87171;
+  --cth-status-success:  #4ADE80;
   /* The quietest status, but still a MARK the user must be able to find — at
      the old #3D3C44 it measured 1.54:1 on the new ground and simply vanished. */
-  --cth-status-ghost:    #6C6A76;
-  --cth-status-compacting: #9D8BD2;
-  --cth-status-looping:    #D69A55;
-  --cth-status-typing:     #CBA24A;
+  --cth-status-ghost:    #525252;
+  --cth-status-compacting: #C084FC;
+  --cth-status-looping:    #FB923C;
+  --cth-status-typing:     #F59E0B;
 
   /* Hard shadow reads as depth, not void */
-  --cth-shadow-hard: 4px 4px 0 rgba(0, 0, 0, 0.45);
+  --cth-shadow-hard: 0 4px 6px -1px rgba(0, 0, 0, 0.40), 0 2px 4px -2px rgba(0, 0, 0, 0.40);
+
+  /* The accent: one step lighter than light mode, as Nuria has it. */
+  --cth-accent: #3B82F6;
+  --cth-accent-hover: #60A5FA;
+  --cth-accent-text: #60A5FA;
+  --cth-accent-soft: #1E3A8A;
 }

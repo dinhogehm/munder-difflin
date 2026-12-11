@@ -61,7 +61,7 @@ export function Tag({ children, accent, style }: { children: ReactNode; accent?:
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap',
       padding: '2px 8px 0', background: 'var(--cth-cream-100)',
-      boxShadow: `inset 0 0 0 1px ${accent ? 'var(--cth-lemon)' : 'var(--cth-ink-300)'}`,
+      boxShadow: `inset 0 0 0 1px ${accent ? 'var(--cth-accent)' : 'var(--cth-ink-300)'}`,
       fontFamily: 'var(--cth-font-ui)', fontSize: 'var(--cth-text-body-sm)', lineHeight: 'var(--cth-lh-body-sm)',
       color: 'var(--cth-ink-900)', ...style
     }}>{children}</span>

@@ -33,6 +33,22 @@
   src: url('../assets/fonts/inter-latin-var.woff2') format('woff2');
 }
 
+/* The display slot: titles, tabs, small caps labels. Those were set in Press
+ * Start 2P, whose letters fill the whole em, so the components ask for 8 to
+ * 12px and get a readable label. Inter at 8px is not readable. This is the same
+ * Inter file under a second name, drawn 38% larger, so every size written for
+ * the pixel face keeps reading without touching the hundred places that set
+ * one. Press Start 2P stays declared above: nothing names it now, so the
+ * browser never loads it. */
+@font-face {
+  font-family: 'Inter Display';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 138%;
+  src: url('../assets/fonts/inter-latin-var.woff2') format('woff2');
+}
+
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
