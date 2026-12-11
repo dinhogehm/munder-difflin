@@ -115,6 +115,7 @@ import { CostLedgerTotals } from './costLifetime';
 import { analytics, isRendererMessageSurface } from './analytics';
 import type { SpawnFailReason } from './analytics';
 import { IntegrationBroker } from './integrationBroker';
+import { ClientTokenError, createClientTokenCache, withClientToken } from './clientTokenCache';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
@@ -1353,8 +1354,12 @@ const engineModels = createEngineModels({
     ? checkSignedIn(provider, ptyManager.commandPath(program) ?? program, ptyManager.childEnv(), homedir())
     : Promise.resolve('unknown'))
 });
+/** Access tokens of 'client-token' connections, in memory only (main/clientTokenCache.ts).
+ *  One cache for the broker and Test connection, so a Test does not mint a second token. */
+const clientTokens = createClientTokenCache();
 const integrationBroker = new IntegrationBroker({
   getRecord: integrations.getRecord,
+  clientTokens,
   // 0.5.8: GET /integrations names the webhooks that bring messages in.
   webhooks: webhookListNow,
   getSecret: (ref, baseUrl) => integrations.getSecret(ref, { kind: 'http', url: baseUrl }),
@@ -5161,7 +5166,13 @@ ipcMain.handle('integrations:save', (_evt, payload: unknown) => {
   }
   return { ok: true };
 });
-ipcMain.handle('integrations:remove', (_evt, payload: unknown) => integrationIpc.remove(payload));
+ipcMain.handle('integrations:remove', (_evt, payload: unknown) => {
+  const out = integrationIpc.remove(payload);
+  // A removed connection's access token goes with it (main/clientTokenCache.ts).
+  const id = (payload as { id?: unknown } | null)?.id;
+  if (typeof id === 'string') clientTokens.forget(id);
+  return out;
+});
 void app.whenReady().then(() => {
   // The secrets an older version kept are sealed, held or dropped before anything reads one
   // (sealedStore.ts). Names and counts only are ever logged, never a value.
@@ -5330,18 +5341,47 @@ ipcMain.handle('integrations:test', async (evt, payload: unknown) => {
   }
   // Both halves: a query-parameter API carries its credential in the URL, so a
   // probe that merged only the headers would report 401 on a working key.
+  // A 'client-token' record adds nothing here: its access token is obtained below.
   const { headers, query } = buildAuthRequest(rec, secret);
   for (const [k, v] of Object.entries(query)) target.searchParams.set(k, v);
-  try {
+  // 0.5.6: monday.com takes its GraphQL query in a POST body, so a GET
+  // cannot confirm a good token; its template names a read only query.
+  const gql = typeof p.path === 'string' && p.path ? '' : probeQueryFor(INTEGRATION_TEMPLATES, rec);
+  const probeOnce = async (h: Record<string, string>): Promise<Response> => {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 15_000);
-    // 0.5.6: monday.com takes its GraphQL query in a POST body, so a GET
-    // cannot confirm a good token; its template names a read only query.
-    const gql = typeof p.path === 'string' && p.path ? '' : probeQueryFor(INTEGRATION_TEMPLATES, rec);
-    const r = gql
-      ? await fetch(target, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ query: gql }), redirect: 'manual', signal: ac.signal })
-      : await fetch(target, { method: 'GET', headers, redirect: 'manual', signal: ac.signal });
-    clearTimeout(timer);
+    try {
+      return gql
+        ? await fetch(target, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ query: gql }), redirect: 'manual', signal: ac.signal })
+        : await fetch(target, { method: 'GET', headers: h, redirect: 'manual', signal: ac.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  try {
+    let r: Response;
+    if (rec.authType === 'client-token') {
+      // No client secret kept: nothing to exchange, as the broker's no_secret gate says.
+      // (A typed draft without one never gets here: draftForTest refuses it.)
+      if (!secret) {
+        if (!typed) logConnTest(rec.id, false);
+        return { ok: false, error: 'no key is saved for this connection', code: 'no_secret' };
+      }
+      // A typed draft uses a throwaway cache: its token (and any refresh token)
+      // is never kept, and never displaces the saved record's.
+      const cache = typed ? createClientTokenCache() : clientTokens;
+      try {
+        r = await withClientToken(cache, rec, secret, (h) => probeOnce({ ...headers, ...h }), (x) => x.status, (x) => { x.body?.cancel().catch(() => { /* closed */ }); });
+      } catch (e) {
+        if (!(e instanceof ClientTokenError)) throw e;
+        // The token endpoint refused the client id or secret: a rejected key, by its own status.
+        const status = e.status === 400 || e.status === 401 || e.status === 403 ? 401 : e.status || undefined;
+        if (!typed) logConnTest(rec.id, false, status);
+        return { ok: false, ...(status ? { status } : {}), error: e.message };
+      }
+    } else {
+      r = await probeOnce(headers);
+    }
     if (!typed) logConnTest(rec.id, r.ok, r.status);
     return { ok: r.ok, status: r.status };
   } catch (e) {

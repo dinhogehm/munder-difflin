@@ -34,7 +34,12 @@ export type IntegrationAuthType =
   | 'prefix'  // <authHeader>: <authPrefix> <secret>   (both required)
   | 'query'   // ?<authQuery>=<secret>   (authQuery required)
   | 'basic'   // Authorization: Basic base64(<authUser>:<secret>)   (authUser required)
-  | 'github'; // Authorization: Bearer <secret> + GitHub API headers
+  | 'github'  // Authorization: Bearer <secret> + GitHub API headers
+  // Authorization: Bearer <access token>, the token obtained in the main process
+  // by exchanging the client id (authUser, not a secret) and the client secret
+  // (the stored secret) at <origin of baseUrl>/<tokenPath>. See
+  // src/main/clientTokenCache.ts. The secret itself never goes upstream as a header.
+  | 'client-token';
 
 /** A header name: letters, digits and hyphens. */
 export const HEADER_NAME_RE = /^[A-Za-z0-9-]{1,64}$/;
@@ -44,6 +49,24 @@ const AUTH_PREFIX_RE = /^[A-Za-z0-9-]{1,32}$/;
 const QUERY_PARAM_RE = /^[A-Za-z0-9_.-]{1,64}$/;
 /** A Basic user: printable characters, no space and no colon. */
 const BASIC_USER_RE = /^[\x21-\x39\x3b-\x7e]{1,128}$/;
+/** An OAuth client id for 'client-token': not a secret, kept in authUser. */
+export const CLIENT_ID_RE = /^[A-Za-z0-9_.-]{1,64}$/;
+/** The token endpoint path used when a 'client-token' record names none. */
+export const DEFAULT_TOKEN_PATH = 'oauth/token';
+/** A token endpoint path: plain path characters only, no query, no percent
+ *  escapes (so nothing can be decoded into a traversal later). */
+const TOKEN_PATH_RE = /^[A-Za-z0-9._~\/-]{1,200}$/;
+/** The host label a preset puts where the person's own subdomain goes. */
+export const PLACEHOLDER_HOST_LABEL = 'your-domain';
+
+/** True when baseUrl's host still carries the preset placeholder label
+ *  ("your-domain"). Such a host is someone else's possible tenant, so a
+ *  'client-token' record never sends its client secret there. */
+export function hasPlaceholderHost(baseUrl: string): boolean {
+  let host: string;
+  try { host = new URL(baseUrl.trim()).hostname.toLowerCase(); } catch { return baseUrl.toLowerCase().includes(PLACEHOLDER_HOST_LABEL); }
+  return host.split('.').includes(PLACEHOLDER_HOST_LABEL);
+}
 
 /** One auth shape, put back together from a record's flattened columns. */
 type ApiAuth =
@@ -53,7 +76,8 @@ type ApiAuth =
   | { mode: 'header'; header: string }
   | { mode: 'prefix'; header: string; prefix: string }
   | { mode: 'query'; param: string }
-  | { mode: 'basic'; user: string };
+  | { mode: 'basic'; user: string }
+  | { mode: 'client-token'; clientId: string };
 
 /** What the broker adds to an upstream request: headers (lowercased keys) and
  *  query parameters. */
@@ -84,6 +108,10 @@ function apiAuthParts(auth: ApiAuth, secret: string | undefined): ApiAuthParts {
       break;
     case 'basic':
       if (secret && auth.user) headers.authorization = `Basic ${btoa(`${auth.user}:${secret}`)}`;
+      break;
+    case 'client-token':
+      // Never put the client secret on the wire as a header: the caller in main
+      // exchanges it for an access token first (src/main/clientTokenCache.ts).
       break;
     default:
       break;
@@ -116,6 +144,9 @@ export interface IntegrationRecord {
   /** REQUIRED iff authType === 'basic' — the user half of the pair. NOT a
    *  secret: the secret is the password half and lives in the secret store. */
   authUser?: string;
+  /** 'client-token' only: the token endpoint path, resolved against the ORIGIN
+   *  of baseUrl (never another host). Default DEFAULT_TOKEN_PATH. */
+  tokenPath?: string;
   /** HANDLE into the encrypted secret store; NEVER the secret. Present iff
    *  the auth type stores one (not 'none'). Convention: `int:<id>`. */
   secretRef?: string;
@@ -154,6 +185,8 @@ export interface IntegrationTemplate {
   authQuery?: string;
   /** For authType 'basic'. The user half, never the secret. */
   authUser?: string;
+  /** For authType 'client-token': the token endpoint path (see IntegrationRecord.tokenPath). */
+  tokenPath?: string;
   /** UI prompt for the secret field, e.g. "GitHub personal access token". */
   secretLabel?: string;
   /** One line: where to get the secret / what scopes it needs. */
@@ -173,7 +206,7 @@ export interface IntegrationTemplate {
 
 /** Integration id: lowercase slug, 2–40 chars, no leading/trailing hyphen. */
 export const INTEGRATION_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
-export const ALL_AUTH_TYPES: readonly IntegrationAuthType[] = ['none', 'bearer', 'header', 'prefix', 'query', 'basic', 'github'];
+export const ALL_AUTH_TYPES: readonly IntegrationAuthType[] = ['none', 'bearer', 'header', 'prefix', 'query', 'basic', 'github', 'client-token'];
 export const ALL_KINDS: readonly IntegrationKind[] = ['github', 'custom-rest'];
 
 /** The secretRef handle for an integration id (1:1). */
@@ -237,8 +270,31 @@ export function validateIntegrationRecord(
   if (!p.ok) return p;
   const q = field('authQuery', authType === 'query', QUERY_PARAM_RE, '[A-Za-z0-9_.-]{1,64}');
   if (!q.ok) return q;
-  const u = field('authUser', authType === 'basic', BASIC_USER_RE, 'a printable name without a colon');
+  // authUser is the Basic user for 'basic' and the OAuth client id for
+  // 'client-token'; each shape has its own rule.
+  const u = authType === 'client-token'
+    ? field('authUser', true, CLIENT_ID_RE, 'a client id of [A-Za-z0-9_.-]{1,64}')
+    : field('authUser', authType === 'basic', BASIC_USER_RE, 'a printable name without a colon');
   if (!u.ok) return u;
+
+  // tokenPath: only for 'client-token', and only ever on baseUrl's own origin,
+  // so a record can never send the client secret to another host.
+  let tokenPath: string | undefined;
+  const rawTokenPath = typeof r.tokenPath === 'string' ? r.tokenPath.trim() : '';
+  if (authType === 'client-token') {
+    // The preset's placeholder address is a real tenant name someone else
+    // could hold: refuse it before the client secret could ever go there.
+    if (hasPlaceholderHost(baseUrl)) {
+      return { ok: false, error: `baseUrl still names the placeholder host '${PLACEHOLDER_HOST_LABEL}'; replace it with your account's subdomain` };
+    }
+    tokenPath = rawTokenPath || DEFAULT_TOKEN_PATH;
+    if (!clientTokenUrl(baseUrl, tokenPath)) {
+      return { ok: false, error: 'tokenPath must be a plain path on the baseUrl origin (no scheme, host, query, "..", or percent escapes), at most 200 chars' };
+    }
+    tokenPath = tokenPath.replace(/^\/+/, '');
+  } else if (rawTokenPath) {
+    return { ok: false, error: `tokenPath is not valid for authType '${authType}'` };
+  }
 
   const templateId = typeof r.templateId === 'string' && INTEGRATION_SLUG_RE.test(r.templateId.trim())
     ? r.templateId.trim()
@@ -259,7 +315,7 @@ export function validateIntegrationRecord(
     value: {
       id, label, kind, baseUrl, authType,
       authHeader: h.value, authPrefix: p.value, authQuery: q.value, authUser: u.value,
-      secretRef, templateId, probePath, enabled
+      tokenPath, secretRef, templateId, probePath, enabled
     }
   };
 }
@@ -285,6 +341,30 @@ export function validateBaseUrl(baseUrl: string): { ok: true; url: URL } | { ok:
   return { ok: false, error: 'baseUrl must be https (http allowed only for 127.0.0.1/localhost)' };
 }
 
+/**
+ * The token endpoint of a 'client-token' record: `tokenPath` resolved against
+ * the ORIGIN of `baseUrl` (not its path, as an OAuth server usually sits at the
+ * site root, e.g. https://acme.cxm.pipe.run/oauth/token for a baseUrl of
+ * https://acme.cxm.pipe.run/api). Null for anything that is not a plain path
+ * on that same origin: an absolute URL, a protocol-relative host, a '..'
+ * segment, a query or fragment, a percent escape or a backslash. Null too while
+ * the host is still the preset placeholder ('your-domain').
+ */
+export function clientTokenUrl(baseUrl: string, tokenPath: string | undefined): URL | null {
+  const checked = validateBaseUrl(baseUrl);
+  if (!checked.ok) return null;
+  // Never a token endpoint on the preset's placeholder host (see hasPlaceholderHost).
+  if (hasPlaceholderHost(baseUrl)) return null;
+  const raw = (tokenPath ?? '').trim() || DEFAULT_TOKEN_PATH;
+  if (!TOKEN_PATH_RE.test(raw)) return null;
+  if (raw.startsWith('//')) return null;
+  const rel = raw.replace(/^\/+/, '');
+  if (!rel || rel.split('/').some((seg) => seg === '..' || seg === '.')) return null;
+  let url: URL;
+  try { url = new URL('/' + rel, checked.url.origin); } catch { return null; }
+  return url.origin === checked.url.origin ? url : null;
+}
+
 /** The record's auth shape. A record stores the
  *  shape flattened over optional columns; this puts it back together so there
  *  is exactly one description of each shape in the app. */
@@ -296,6 +376,9 @@ export function apiAuthOf(rec: Pick<IntegrationRecord, 'authType' | 'authHeader'
     case 'prefix': return { mode: 'prefix', header: rec.authHeader ?? '', prefix: rec.authPrefix ?? '' };
     case 'query': return { mode: 'query', param: rec.authQuery ?? '' };
     case 'basic': return { mode: 'basic', user: rec.authUser ?? '' };
+    // The access token is obtained and injected by the main process
+    // (src/main/clientTokenCache.ts), never built from the stored secret here.
+    case 'client-token': return { mode: 'client-token', clientId: rec.authUser ?? '' };
     default: return { mode: 'none' };
   }
 }
@@ -546,5 +629,51 @@ export const INTEGRATION_TEMPLATES: IntegrationTemplate[] = [
     docsUrl: 'https://razorpay.com/docs/api/',
     idSuggestion: 'razorpay',
     probePath: 'plans?count=1'
+  },
+  {
+    // PipeRun CRM: the raw user token in a header literally named `token`
+    // (no "Bearer"). GET /me is the docs' own auth example; an unknown or
+    // missing token answers 401.
+    kind: 'custom-rest',
+    label: 'PipeRun CRM',
+    baseUrl: 'https://api.pipe.run/v1',
+    authType: 'header',
+    authHeader: 'token',
+    secretLabel: 'PipeRun CRM user token',
+    secretHelp: 'PipeRun CRM → Meus Dados (the token sits under your photo) or the Integrações screen, top right. One token per user, with that user\'s permissions. Sent verbatim in a header named "token" (no "Bearer"). Limit: 120 requests per 30 seconds.',
+    docsUrl: 'https://developers.pipe.run',
+    idSuggestion: 'piperun-crm',
+    probePath: 'me'
+  },
+  {
+    // Nuria: a workspace API key (nsk_…) as a bearer token. Routes are
+    // /v1/{service}/{path}; "current workspace" takes no parameters and
+    // answers 401 "Invalid API key" for a bad key.
+    kind: 'custom-rest',
+    label: 'Nuria',
+    baseUrl: 'https://api.nuria.run/v1',
+    authType: 'bearer',
+    secretLabel: 'Nuria API key (nsk_…)',
+    secretHelp: 'Nuria → Desenvolvedor → API Keys → Nova API Key (app.nuria.run/api-keys). The key is shown once. Routes are /v1/{service}/{path}, e.g. core/workspaces/current.',
+    docsUrl: 'https://api.nuria.run/docs',
+    idSuggestion: 'nuria',
+    probePath: 'core/workspaces/current'
+  },
+  {
+    // CXM PipeRun (PipeRun's customer service product): per account at
+    // https://<subdomain>.cxm.pipe.run/api, Laravel Passport behind it. The
+    // client id and secret are exchanged at /oauth/token for a 24-hour bearer
+    // token (src/main/clientTokenCache.ts). Every call needs
+    // "Accept: application/json", or the server answers 302 to /login.
+    kind: 'custom-rest',
+    label: 'CXM PipeRun',
+    baseUrl: 'https://your-domain.cxm.pipe.run/api',
+    authType: 'client-token',
+    tokenPath: 'oauth/token',
+    secretLabel: 'CXM PipeRun client secret',
+    secretHelp: 'CXM PipeRun → Painel administrativo → Controle de acesso → Usuários → edit the API user (Permite acesso à API) → Gerar nova chave de API. Copy the client_id into Client ID and the client_secret here; they are shown once, and generating a new key revokes the old one. Replace your-domain with your account\'s subdomain. The app exchanges them for a 24-hour token and renews it.',
+    docsUrl: 'https://piperun-atendimentos.readme.io',
+    idSuggestion: 'piperun-cxm',
+    probePath: 'branches'
   }
 ];
