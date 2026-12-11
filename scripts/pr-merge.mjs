@@ -60,9 +60,10 @@ const cleanup = () => {
 // fail() exits the process, which skips `finally`; this still removes the worktree.
 process.on('exit', cleanup);
 const failedTests = (dir) => {
-  const r = spawnSync('node', ['--test', '--test-reporter=spec', ...focused], {
+  const r = spawnSync('node', ['--test', '--test-reporter=spec', '--test-timeout=120000', ...focused], {
     cwd: dir, encoding: 'utf8', timeout: 1_200_000, maxBuffer: 512 * 1024 * 1024
   });
+  // --test-timeout: a test that hangs fails on its own instead of stalling the run.
   // A run cut short (time limit, output limit) would list too few failures
   // and make the comparison lie, so it stops the gate instead.
   if (r.error || r.signal) fail(`test run did not finish: ${r.error?.message ?? r.signal}`);
