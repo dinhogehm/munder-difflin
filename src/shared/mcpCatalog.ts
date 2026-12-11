@@ -48,6 +48,61 @@
 
 export type McpTier = 'safe-readonly' | 'write' | 'secret';
 
+/** A server this machine starts and talks to over stdio. */
+export interface McpStdioSpec {
+  command: string;
+  args: string[];
+  /** The NAMES of the secrets the server cannot work without, each with an
+   *  empty value. Present only on secret entries; a value is never written
+   *  here. A setting that has a default of its own is left out, so an empty
+   *  value can never override that default. */
+  env?: Record<string, string>;
+}
+
+/** A hosted app: the maker's own MCP server at an https address. Nothing is
+ *  started on this machine. It signs in one of two ways:
+ *    - through the browser (no `headers`): the agent's CLI does the OAuth
+ *      sign-in itself (`/mcp` in Claude Code) and keeps and renews the token.
+ *      The app never sees it.
+ *    - with a key (`headers`): each header value points at a secret in the
+ *      agent's environment as `${NAME}`, and the CLI fills it in when it
+ *      connects. The key itself is never written to the agent's settings. */
+export interface McpRemoteSpec {
+  type: 'http';
+  url: string;
+  /** Header name to a value that holds `${NAME}` references only, each NAME
+   *  listed in `env`. Never a literal secret. */
+  headers?: Record<string, string>;
+  /** The NAMES of the secrets the headers point at, each with an empty value. */
+  env?: Record<string, string>;
+}
+
+/** Whether an entry is a hosted app (an address) and not a local command. */
+export function isRemoteMcpSpec(spec: McpStdioSpec | McpRemoteSpec): spec is McpRemoteSpec {
+  return (spec as McpRemoteSpec).type === 'http';
+}
+
+/** One server as it is written into an agent's MCP config. */
+export type McpServerConfig =
+  | { command: string; args: string[] }
+  | { type: 'http'; url: string; headers?: Record<string, string> };
+
+/** What is written for one catalog entry. A local server gets its command with
+ *  the `<cwd>` placeholder (filesystem, git) set to the agent's folder, so it
+ *  stays scoped to the workspace. A hosted app gets its address and, when it
+ *  signs in with a key, the headers that point at the agent's environment.
+ *
+ *  No `env` either way. The catalog's env block is the NAMES of the secrets a
+ *  server reads, each with an empty value; written out it would hand the
+ *  server an empty key over the one the agent's own environment holds. */
+export function mcpServerConfig(entry: McpCatalogEntry, cwd: string): McpServerConfig {
+  const spec = entry.spec;
+  if (isRemoteMcpSpec(spec)) {
+    return { type: 'http', url: spec.url, ...(spec.headers ? { headers: { ...spec.headers } } : {}) };
+  }
+  return { command: spec.command, args: spec.args.map((a) => (a === '<cwd>' ? cwd : a)) };
+}
+
 export interface McpCatalogEntry {
   /** Stable catalog id (also the consent key in `config.mcpDefaults`). The merge
    *  step namespaces the written server id (e.g. `munder-<id>`) to avoid clobbering
@@ -57,17 +112,10 @@ export interface McpCatalogEntry {
   label: string;
   /** One-line description for the consent UI / hire import preview. */
   description: string;
-  /** The MCP stdio server launch spec. `filesystem`/`git` carry a placeholder cwd
-   *  arg that Workstream 3 replaces with the agent cwd at merge time. */
-  spec: {
-    command: string;
-    args: string[];
-    /** The NAMES of the secrets the server cannot work without, each with an
-     *  empty value. Present only on secret entries; a value is never written
-     *  here. A setting that has a default of its own is left out, so an empty
-     *  value can never override that default. */
-    env?: Record<string, string>;
-  };
+  /** How the server is reached: a command this machine starts (stdio), or an
+   *  address a hosted app answers at (http). `filesystem`/`git` carry a
+   *  placeholder cwd arg that `mcpServerConfig` replaces with the agent cwd. */
+  spec: McpStdioSpec | McpRemoteSpec;
   tier: McpTier;
   /** Seed for `config.mcpDefaults[id].enabled`. True only for the four servers
    *  that were on by default before 0.5.6 and are still safe read only. It is
@@ -78,6 +126,9 @@ export interface McpCatalogEntry {
 
 /** The day every package, version and tag below was read from its registry. */
 export const MCP_CATALOG_CHECKED = '2026-10-14';
+
+/** The day the addresses of the hosted apps below were read. */
+export const MCP_REMOTE_CHECKED = '2026-12-11';
 
 /** The app's own servers. Only the four read only ones that shipped on are on;
  *  anything that writes, needs a secret or is new is off until a person says so. */
@@ -234,6 +285,198 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
       env: { FIRECRAWL_API_KEY: '' }
     },
     tier: 'secret',
+    defaultEnabled: false
+  },
+
+  // ─── Hosted apps — shipped OFF, consent-gated ─────────────────────────────
+  // Each is the maker's own server at the maker's own address. None runs
+  // anything here, but each acts for the person in an account somewhere else,
+  // so none is on until a person says so.
+  {
+    id: 'cloudflare',
+    label: 'Cloudflare',
+    description: "Cloudflare's hosted server: Workers, D1, R2, KV and the rest of the account. It can change and delete resources. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.cloudflare.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'sentry',
+    label: 'Sentry',
+    description: "Sentry's hosted server: issues, events, traces and releases. It can update and resolve issues. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.sentry.dev/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'clickhouse',
+    label: 'ClickHouse Cloud',
+    description: "ClickHouse Cloud's hosted server: lists services, databases and tables and runs queries. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.clickhouse.cloud/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'cobrain',
+    label: 'Cobrain',
+    description: "Cobrain's hosted server. It reads and writes in the signed-in account. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://cobrain.space/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'posthog',
+    label: 'PostHog',
+    description: "PostHog's hosted server: insights, dashboards, feature flags, experiments and error tracking. It can create and change them. Needs a PostHog personal API key, saved in Keys & Secrets under the name POSTHOG_API_KEY.",
+    spec: {
+      type: 'http',
+      url: 'https://mcp.posthog.com/mcp',
+      headers: { Authorization: 'Bearer ${POSTHOG_API_KEY}' },
+      env: { POSTHOG_API_KEY: '' }
+    },
+    tier: 'secret',
+    defaultEnabled: false
+  },
+  // ─── More hosted apps (2026-12-11) — shipped OFF ─────────────────────────
+  // Each answered at the maker's own address with an OAuth challenge whose
+  // sign-in server registers clients dynamically, so Claude Code's /mcp can
+  // sign in through the browser with nothing to paste. Each acts for the
+  // person in another account, so each is 'write' and off until chosen.
+  {
+    id: 'linear',
+    label: 'Linear',
+    description: "Linear's hosted server: issues, projects, cycles and comments. It can create and update them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.linear.app/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'notion',
+    label: 'Notion',
+    description: "Notion's hosted server: pages, databases and comments in the workspace. It can create and edit them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.notion.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'atlassian',
+    label: 'Atlassian (Jira, Confluence)',
+    description: "Atlassian's hosted server: Jira issues and Confluence pages. It can create and update them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.atlassian.com/v1/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'vercel',
+    label: 'Vercel',
+    description: "Vercel's hosted server: projects, deployments and their logs. It can act on the team's projects. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.vercel.com' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'supabase',
+    label: 'Supabase',
+    description: "Supabase's hosted server: projects, databases, edge functions and logs. It can change schemas and data. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.supabase.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'neon',
+    label: 'Neon',
+    description: "Neon's hosted server: Postgres projects, branches and queries. It can create branches and change data. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.neon.tech/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'stripe',
+    label: 'Stripe',
+    description: "Stripe's hosted server: customers, payments, products and invoices. It can create and change them in the account. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.stripe.com' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'paypal',
+    label: 'PayPal',
+    description: "PayPal's hosted server: invoices, orders, transactions and disputes. It can create and change them in the account. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.paypal.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'square',
+    label: 'Square',
+    description: "Square's hosted server: catalog, orders, customers and payments. It can create and change them in the account. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.squareup.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'figma',
+    label: 'Figma',
+    description: "Figma's hosted server: files, frames, components and design variables. It reads designs for code. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.figma.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'canva',
+    label: 'Canva',
+    description: "Canva's hosted server: designs, assets and exports. It can create and edit designs. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.canva.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'webflow',
+    label: 'Webflow',
+    description: "Webflow's hosted server: sites, pages and CMS collections. It can publish changes. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.webflow.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'intercom',
+    label: 'Intercom',
+    description: "Intercom's hosted server: conversations, contacts and help articles. It reads the workspace's support data. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.intercom.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'monday',
+    label: 'monday.com',
+    description: "monday.com's hosted server: boards, items and updates. It can create and change them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.monday.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'zapier',
+    label: 'Zapier',
+    description: "Zapier's hosted server: the actions set up in the account's Zapier MCP. It runs them in the connected apps. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.zapier.com/api/mcp/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  // Public: they answer without signing in and only read. Still off until chosen.
+  {
+    id: 'huggingface',
+    label: 'Hugging Face',
+    description: "Hugging Face's hosted server: searches models, datasets, Spaces and papers. Works without signing in; sign in through /mcp for a higher limit.",
+    spec: { type: 'http', url: 'https://huggingface.co/mcp' },
+    tier: 'safe-readonly',
+    defaultEnabled: false
+  },
+  {
+    id: 'exa',
+    label: 'Exa',
+    description: "Exa's hosted server: web search and page contents. Works without a key, with a free-tier limit.",
+    spec: { type: 'http', url: 'https://mcp.exa.ai/mcp' },
+    tier: 'safe-readonly',
     defaultEnabled: false
   }
 ];

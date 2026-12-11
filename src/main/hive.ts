@@ -57,7 +57,7 @@ import {
   bridgeOf,
   type AgentProvider
 } from '../shared/agentProvider';
-import { MCP_CATALOG } from '../shared/mcpCatalog';
+import { MCP_CATALOG, mcpServerConfig, type McpServerConfig } from '../shared/mcpCatalog';
 import { agentSandboxBlock } from '../shared/agentSandbox';
 import { cleanCustomMcp, customMcpKey, customMcpSpec, type AgentCustomMcpServer } from '../shared/agentMcp';
 import { skillsOffSettings } from '../shared/agentSkills';
@@ -2410,8 +2410,8 @@ export class HiveManager {
     cwd: string,
     cfg: McpDefaultsMap,
     custom?: AgentCustomMcpServer[]
-  ): Record<string, { command: string; args: string[]; env?: Record<string, string> }> {
-    const out: Record<string, { command: string; args: string[]; env?: Record<string, string> }> = {};
+  ): Record<string, McpServerConfig | { command: string; args: string[]; env?: Record<string, string> }> {
+    const out: Record<string, McpServerConfig | { command: string; args: string[]; env?: Record<string, string> }> = {};
     for (const e of MCP_CATALOG) {
       const consented = cfg?.[e.id]?.enabled;
       const enabled = consented ?? e.defaultEnabled;
@@ -2420,14 +2420,10 @@ export class HiveManager {
       // never ride in on a default (the catalog already ships these OFF, but this
       // guards a hand-edited/partial mcpDefaults map too).
       if (e.tier !== 'safe-readonly' && consented !== true) continue;
-      // Replace the `<cwd>` placeholder (filesystem/git) with the agent cwd at merge
-      // time so these stay strictly workspace-scoped.
-      const args = e.spec.args.map((a) => (a === '<cwd>' ? cwd : a));
-      // No `env`. The catalog's env block is the NAMES of the secrets a
-      // server reads, each with an empty value; written here it would hand
-      // the server an empty key over the one the agent's own environment
-      // holds. The server reads the agent's environment, as a custom one does.
-      out[`munder-${e.id}`] = { command: e.spec.command, args };
+      // A local server gets its command, with `<cwd>` (filesystem/git) set to
+      // the agent cwd so it stays workspace-scoped; a hosted app gets its
+      // address. Neither gets `env`: see mcpServerConfig.
+      out[`munder-${e.id}`] = mcpServerConfig(e, cwd);
     }
     // 0.5.6, the agent file: this agent's own servers from outside the catalog.
     // Each came in a file and runs a command here, so the bar is the one a
