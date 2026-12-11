@@ -12,44 +12,89 @@
          rather than fetched from fonts.googleapis.com, which is blocked in
          mainland China. The CSP above no longer allows either Google font host. -->
     <style>
-      /* Nuria design system: neutral surface, Inter, the brand mark. Theme
-         follows the system until the app paints its own (no inline script
-         is allowed by the CSP above). */
+      /* The boot splash: always dark (a brand moment, in both themes), red light beams drawn
+         by src/splashRays.ts into canvas.rays behind the content. No inline script is
+         allowed by the CSP above, so the beams come from a bundled module. */
       #cth-splash {
-        position: fixed; inset: 0; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 12px;
-        background: #F9FAFB; color: #1F2937;
+        position: fixed; inset: 0; overflow: hidden;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: #1A1A1A; color: #FAFAFA; color-scheme: dark;
         font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
+      #cth-splash .rays {
+        position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+        /* Held at 0 until splashRays.ts has built the whole scene (the first frame plus the
+           soft blooms, ~30 ms later) and adds .on, so the fade runs on fully drawn, red-wrapped
+           beams however late the module graph arrives. */
+        opacity: 0; transition: opacity 600ms ease-out;
+      }
+      #cth-splash .rays.on { opacity: 1; }
+      #cth-splash .ct {
+        position: relative; z-index: 1;
+        display: flex; flex-direction: column; align-items: center; gap: 14px;
+        opacity: 0; animation: cth-splash-in 400ms cubic-bezier(0.23, 1, 0.32, 1) 60ms forwards;
+      }
+      /* The mark: a brand-red square until main.tsx swaps in the logo (same class). */
       #cth-splash .mk {
-        width: 56px; height: 56px; border-radius: 14px; background: #2563EB;
-        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.06);
+        width: 64px; height: 64px; border-radius: 16px; display: block;
+        background: linear-gradient(135deg, oklch(0.577 0.245 27.325), oklch(0.586 0.253 17.585));
+        /* Only a tight shadow here: the wide red light under the mark is drawn, dithered, by
+           splashRays.ts (a wide CSS shadow shows rings on this background). */
+        box-shadow: 0 6px 16px -6px rgba(236, 0, 63, 0.55);
       }
-      #cth-splash .title { margin-top: 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-      #cth-splash .hint { font-size: 13px; color: #6B7280; display: flex; align-items: center; gap: 8px; }
-      #cth-splash .spin {
-        width: 12px; height: 12px; border-radius: 50%;
-        border: 2px solid #E5E7EB; border-top-color: #2563EB;
-        animation: cth-spin 0.8s linear infinite;
+      #cth-splash img.mk { background: none; }
+      #cth-splash .title {
+        margin-top: 4px; font-size: 28px; line-height: 1.15; font-weight: 500;
+        letter-spacing: -0.035em; color: #FAFAFA;
       }
-      @keyframes cth-spin { to { transform: rotate(360deg); } }
-      @media (prefers-color-scheme: dark) {
-        #cth-splash { background: #141414; color: #FAFAFA; }
-        #cth-splash .hint { color: #A3A3A3; }
-        #cth-splash .spin { border-color: #333333; border-top-color: #3B82F6; }
+      #cth-splash .hint {
+        display: flex; flex-direction: column; align-items: center; gap: 12px;
+        font-size: 13px; letter-spacing: -0.005em; color: rgba(255, 255, 255, 0.55);
       }
-      @media (prefers-reduced-motion: reduce) { #cth-splash .spin { animation: none; } }
+      /* A thin indeterminate bar in brand red, under the status line. */
+      #cth-splash .bar {
+        order: 2; position: relative; overflow: hidden;
+        width: 88px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.08);
+      }
+      #cth-splash .bar::after {
+        content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 2px;
+        background: linear-gradient(90deg, transparent, oklch(0.577 0.245 27.325) 30%, oklch(0.704 0.191 22.216) 70%, transparent);
+        opacity: 0.85;
+        /* Linear travel: the segment's red middle is on the track for most of each cycle
+           (an ease-in-out curve lingered off-track, where it read as a stalled empty bar). */
+        animation: cth-bar 1.6s linear infinite;
+      }
+      @keyframes cth-splash-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      @keyframes cth-splash-fade { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes cth-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) {
+        #cth-splash .ct { animation-name: cth-splash-fade; }
+        /* No moving segment (a parked one reads as progress stuck at a third): the whole
+           track carries a faint, even red tint instead. */
+        #cth-splash .bar::after { display: none; }
+        #cth-splash .bar {
+          background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), oklch(0.577 0.245 27.325 / 0.45) 30%, oklch(0.577 0.245 27.325 / 0.45) 70%, rgba(255, 255, 255, 0.08));
+        }
+      }
     </style>
   </head>
   <body>
-    <div id="root">
-      <div id="cth-splash">
+    <div id="root"></div>
+    <!-- The boot splash sits AFTER #root, not inside it: React's first render would replace it
+         there, and moving it out later (bootSplash.ts used to) restarts its CSS entrance, so the
+         title and mark would fade in twice. Fixed and later in the order, it paints over #root. -->
+    <div id="cth-splash">
+      <canvas class="rays" aria-hidden="true"></canvas>
+      <div class="ct">
         <div class="mk"></div>
         <div class="title">Nuria Agents</div>
-        <div class="hint"><span class="spin"></span>Iniciando…</div>
+        <div class="hint"><span class="bar"></span>Iniciando…</div>
       </div>
     </div>
+    <!-- splashRays.ts is NOT listed here: Vite would fold it into this entry, whose whole
+         graph must load before anything in it runs. electron.vite.config.ts builds it as an
+         entry of its own and puts its script tag first in <head> (splashRaysEntry). -->
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

@@ -3,9 +3,9 @@
  *
  * The loader ("booting the hive…", #cth-splash in index.html) sat inside #root, so React's
  * first render replaced it, long before any screen had data: the founder's RC4 opened on the
- * orchestrator's screen with a blank terminal and a grey Session dot. Now main.tsx lifts it out
- * of #root before that render (holdBootSplash), over everything, and it leaves once, when the
- * first of these happens:
+ * orchestrator's screen with a blank terminal and a grey Session dot. Now it lives outside
+ * #root (index.html puts it after #root), main.tsx holds it over everything before that render
+ * (holdBootSplash), and it leaves once, when the first of these happens:
  *   - the shell's gate says its first data is in (BootSplashGate, App.tsx), or
  *   - App draws a door instead of the shell (the onboarding, the hive picker): a door has what
  *     it needs to draw, or
@@ -22,9 +22,15 @@
  *   board         the first read of the task ledger (tasks.json, the board's cards in the sidebar) landed or failed
  *   screen        the shell is up (noted by BootSplashGate at once)
  *
- * The markup, its words and the brand logo swap in main.tsx are unchanged; only where the
- * element lives and how it leaves.
+ * THE SPLASH ITSELF (index.html): a dark brand screen. Behind the content (.ct: the mark, the
+ * title, the status line with a thin red bar) sits canvas.rays, where splashRays.ts draws red
+ * light beams from before React loads. main.tsx swaps the .mk placeholder for the brand logo
+ * (an <img> with the same .mk class). This module decides only where the element lives and
+ * when it leaves; on removal it also calls stopSplashRays(), which ends the beams' animation
+ * loop and frees their canvas.
  */
+
+import { stopSplashRays } from '../splashRays';
 
 /** No start waits longer than this for its data; then the app shows as it is. */
 export const SPLASH_CEILING_MS = 10_000;
@@ -47,15 +53,18 @@ let holds = 0;
 let shellClaimed = false;
 const facts = new Set<SplashFact>();
 
-/** main.tsx, before React's first render: take the loader out of #root, so the render does not
- *  replace it, put it over the window, and start the ceiling. */
+/** main.tsx, before React's first render: keep the loader out of #root (where the render would
+ *  replace it), put it over the window, and start the ceiling. */
 export function holdBootSplash(doc: Document = document, ceilingMs = SPLASH_CEILING_MS): void {
   if (el || releasedBy) return;
   const splash = doc.getElementById('cth-splash');
   if (!splash) return;
   el = splash;
   splash.style.zIndex = SPLASH_Z;
-  doc.body.appendChild(splash);
+  // index.html already places it after #root. Move it only if it is inside #root: moving a
+  // node restarts its CSS animations, which would play the splash's entrance a second time.
+  const host = doc.getElementById('root');
+  if (host?.contains(splash)) doc.body.appendChild(splash);
   ceiling = setTimeout(() => releaseBootSplash('ceiling'), ceilingMs);
   // The root's crash box ("Reload the window") must not wait under the loader.
   const root = doc.getElementById('root');
@@ -83,10 +92,12 @@ export function releaseBootSplash(why: SplashRelease): void {
   const still = !!win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   frame(() => frame(() => {
     splash.style.pointerEvents = 'none';
-    if (still) { splash.remove(); return; }
+    // The beams draw through the fade and stop, releasing their canvas, with the removal.
+    const gone = (): void => { splash.remove(); stopSplashRays(); };
+    if (still) { gone(); return; }
     splash.style.transition = `opacity ${SPLASH_FADE_MS}ms ease-out`;
     splash.style.opacity = '0';
-    setTimeout(() => splash.remove(), SPLASH_FADE_MS + 40);
+    setTimeout(gone, SPLASH_FADE_MS + 40);
   }));
 }
 
