@@ -36,7 +36,7 @@ export const MEMORY_GATE_BUSY_EXIT = 75;
 
 /** The gate. Stdlib only, Python 3.6 and up. Run with `-I -S` so nothing from
  *  the agent's folder or the environment is imported. */
-export const MEMORY_GATE_SCRIPT = String.raw`# md-memory gate, written by Munder Difflin. The app rewrites this file.
+export const MEMORY_GATE_SCRIPT = String.raw`# md-memory gate, written by Nuria Agents. The app rewrites this file.
 # Runs MemPalace under one lock per search store, so only one MemPalace
 # process loads its model at a time on this machine. The lock is a kernel lock
 # on a file (flock, or msvcrt.locking on Windows): the system drops it when
@@ -321,7 +321,7 @@ export function memoryGateFiles(
   const gate = path.join(dir, 'md-memory-gate.py');
   const fallback = path.join(dir, 'md-memory.lock');
   const py = gatePython(bin, platform, env);
-  const head = '#!/bin/sh\n# md-memory: runs mempalace one at a time on this machine. Written by Munder Difflin.\n';
+  const head = '#!/bin/sh\n# md-memory: runs mempalace one at a time on this machine. Written by Nuria Agents.\n';
   // Git Bash on Windows runs this one; it wants forward slashes.
   const sh = (p: string): string => shQuote(win ? p.replace(/\\/g, '/') : p);
   const shBody = py
