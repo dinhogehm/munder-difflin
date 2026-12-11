@@ -6,6 +6,7 @@ import type { SubmitResult } from '../shared/providerAutomation';
 import type { CliMissingState } from '../shared/cliMissing';
 import type { CliSetupState } from '../shared/cliSetup';
 import type { LoginEvent } from '../shared/cliLogin';
+import type { EngineLoginState, EngineRow } from '../shared/engineLogin';
 import type { HireManifest } from '../shared/hire';
 import type { AvatarRecipe, CustomAvatar } from '../shared/avatars';
 import type { FloorState } from '../shared/hivePicker';
@@ -1809,6 +1810,21 @@ const api = {
     ipcRenderer.invoke('providerKey:has', backend),
   providerKeyClear: (backend: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('providerKey:clear', backend),
+  // Sign in from the browser (main/providerLogin.ts). OpenRouter's OAuth stores a
+  // key write only; an engine's own login keeps its own session. No value comes back.
+  openRouterConnect: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('providerLogin:openrouter'),
+  openRouterCancel: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('providerLogin:openrouterCancel'),
+  enginesList: (): Promise<EngineRow[]> => ipcRenderer.invoke('engines:list'),
+  enginesRefresh: (provider?: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('engines:refresh', provider),
+  engineLogin: (provider: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engines:login', provider),
+  engineLoginOpen: (provider: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engines:loginOpen', provider),
+  engineLoginPaste: (provider: string, code: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engines:loginPaste', provider, code),
+  engineLoginStop: (provider: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('engines:loginStop', provider),
+  onEngineLogin: (cb: (s: EngineLoginState) => void): (() => void) => {
+    const h = (_e: IpcRendererEvent, s: EngineLoginState) => cb(s);
+    ipcRenderer.on('engineLogin:event', h);
+    return () => { ipcRenderer.removeListener('engineLogin:event', h); };
+  },
   // Realtime Michael (voice orchestrator) — MAIN mints a short-lived EPHEMERAL token
   // from the BYOK OpenAI key; the real key NEVER crosses IPC. `realtimeHasOpenAiKey`
   // is a presence boolean only (gates the voice toggle, like providerKeyHas).

@@ -108,7 +108,7 @@ export interface EngineModelsDeps {
   now?(): number;
 }
 
-export function createEngineModels(d: EngineModelsDeps): { read(): Promise<EngineModelsAnswer> } {
+export function createEngineModels(d: EngineModelsDeps): { read(): Promise<EngineModelsAnswer>; forget(provider?: AgentProvider): void } {
   const now = d.now ?? Date.now;
   const kept = new Map<AgentProvider, { at: number; state: Promise<EngineSignIn> }>();
   const signIn = (provider: AgentProvider, program: string): Promise<EngineSignIn> => {
@@ -119,6 +119,8 @@ export function createEngineModels(d: EngineModelsDeps): { read(): Promise<Engin
     return state;
   };
   return {
+    /** Ask the status command again next read (after a sign in from the app). */
+    forget(provider?: AgentProvider) { if (provider) kept.delete(provider); else kept.clear(); },
     async read() {
       let remote: ModelCatalog | null = null;
       try { remote = d.remote ? await d.remote() : null; } catch { remote = null; }

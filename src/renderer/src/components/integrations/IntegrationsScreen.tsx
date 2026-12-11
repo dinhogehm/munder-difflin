@@ -49,6 +49,7 @@ import { ConnectionSetup, connRemoveTaskId, isGitTemplate, templateName, useConn
 import { AddSecretSetup, CustomSecretSetup, ProviderKeySetup } from '../settings/KeysSecretsSection';
 import { VaultScreen } from '../vault/VaultScreen';
 import { PROVIDER_KEY_BACKENDS, keyTaskId } from '../settings/providerKeys';
+import { ProviderSignIn } from './ProviderSignIn';
 import { ServiceLogo, logoIdFor, type ServiceLogoId } from './ServiceLogo';
 import {
   CONN_TONE, GITHUB_ITEM, HOOK_TONE, KEYS_ITEM, KEY_TONE, NEW_SECRET_ITEM, PROVIDERS_ITEM, SLACK_ITEM, SLACK_TONE,
@@ -918,7 +919,12 @@ function KeyPane(p: PaneProps & { name: string }) {
   if (b) {
     return (
       <PaneFrame {...p} meta={b.envVar}
-        setup={<ProviderKeySetup backend={b.id} hasKey={p.hasKey[b.id] === true} onSettled={(has) => p.onKeySettled(b.id, has)} />}
+        setup={(
+          <>
+            <ProviderSignIn backend={b.id} hasKey={p.hasKey[b.id] === true} onConnected={() => p.onKeySettled(b.id, true)} />
+            <ProviderKeySetup backend={b.id} hasKey={p.hasKey[b.id] === true} onSettled={(has) => p.onKeySettled(b.id, has)} />
+          </>
+        )}
         activityKey={secretItem(b.envVar)} />
     );
   }
