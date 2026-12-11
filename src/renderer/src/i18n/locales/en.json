@@ -299,7 +299,13 @@
         "staleArchiveDays": "archive untouched tasks after (days)",
         "askNagDays": "remind about an open question after (days)",
         "boardTokenCap": "condense the board past (tokens)"
-      }
+      },
+      "sandboxOn": "Sandbox on: terminal commands only write inside the agent's folders",
+      "sandboxOff": "Sandbox off: terminal commands can write wherever your user can",
+      "sandboxOnDesc": "A command that writes anywhere else fails with \"Operation not permitted\". Claude agents only; applies the next time an agent starts.",
+      "sandboxOffDesc": "With autonomy on, an agent can change or delete any file of yours without asking: documents, keys, other projects. Claude agents only; applies the next time an agent starts.",
+      "sandboxTurnOff": "turn off",
+      "sandboxTurnOn": "turn on"
     },
     "memory": {
       "semanticMemory": "Search across memory",
@@ -2475,5 +2481,219 @@
     "library": "Library",
     "yourTeam": "Your team",
     "yourSkills": "Your skills"
+  },
+  "vault": {
+    "kinds": {
+      "login": "Logins",
+      "card": "Cards",
+      "contact": "Contacts",
+      "apiKey": "API keys"
+    },
+    "new": {
+      "login": "New login",
+      "card": "New card",
+      "contact": "New contact details",
+      "apiKey": "New API key"
+    },
+    "edit": {
+      "login": "Edit login",
+      "card": "Edit card",
+      "contact": "Edit contact details",
+      "apiKey": "Edit API key"
+    },
+    "kind": {
+      "login": "Login",
+      "card": "Card",
+      "contact": "Contact details",
+      "apiKey": "API key"
+    },
+    "savedBlank": "•••••••• saved. Leave blank to keep it",
+    "hide": "Hide",
+    "close": "Close",
+    "allAgents": "All agents",
+    "nAgents": "{{n}} agents",
+    "noAgents": "No agents yet.",
+    "laterAgents": "Agents created later only get this item when “All agents” is checked.",
+    "saving": "Saving…",
+    "f": {
+      "site": "Website",
+      "username": "Username or email",
+      "usernameHint": "name@example.com",
+      "password": "Password",
+      "notes": "Notes",
+      "cardLabelHint": "Company card",
+      "holder": "Name on card",
+      "number": "Card number",
+      "exp": "Expiry",
+      "cvc": "Security code",
+      "billing": "Billing address",
+      "contactLabelHint": "Home",
+      "fullName": "Full name",
+      "address1": "Address",
+      "address2": "Address line 2",
+      "city": "City",
+      "region": "State or region",
+      "postal": "ZIP or postal code",
+      "country": "Country",
+      "countryPick": "Choose a country",
+      "phone": "Phone",
+      "email": "Email address",
+      "envName": "Variable name",
+      "agents": "Agents",
+      "label": "Label",
+      "expHint": "MM/YY",
+      "envNameHint": "The environment variable a program reads. Agents find the key by this name."
+    },
+    "twoStep": {
+      "title": "Two-step code",
+      "on": "On. The app generates the code when the agent needs it.",
+      "change": "Change",
+      "key": "Setup key",
+      "off": "Off. The agent asks you for the code.",
+      "setUp": "Set up",
+      "keyHint": "The key the site shows when you turn on an authenticator app (or the otpauth:// link of the QR code)."
+    },
+    "none": "None",
+    "csv": {
+      "title": "Import logins from a CSV file",
+      "importing": "Importing…",
+      "agents": "Agents that may use the imported logins",
+      "menu": "Import from CSV",
+      "pick": "Choose CSV file",
+      "help": "Use the password export of Chrome, Edge, Firefox, Safari, Apple Passwords, 1Password, Bitwarden, LastPass or Proton Pass. The file is read on this computer and is not sent anywhere. After importing, delete the CSV: it holds the passwords unprotected.",
+      "addedOne": "{{n}} login imported.",
+      "addedMany": "{{n}} logins imported.",
+      "skippedOne": "{{n}} row skipped (duplicate, no password or another type).",
+      "skippedMany": "{{n}} rows skipped (duplicates, no password or another type)."
+    },
+    "cancel": "Cancel",
+    "del": {
+      "title": "Delete item",
+      "before": "Delete",
+      "after": "? Agents stop using this item at once. This cannot be undone."
+    },
+    "delete": "Delete",
+    "saved": "Saved items",
+    "all": "All",
+    "search": "Search the vault",
+    "loadError": "The vault could not be opened: {{error}}",
+    "empty": "Nothing saved yet. Use “New item” to add a login, card, contact or API key.",
+    "actionsOf": "Actions for {{title}}",
+    "editItem": "Edit",
+    "newItem": "New item",
+    "noMatch": "No items found.",
+    "show": "Show",
+    "save": "Save",
+    "intro": "Each item is for the agents you choose. Everything is encrypted in this computer's keychain, and passwords, card numbers and keys are never shown again. API keys reach agents as environment variables. With the “Browser with vault” app on, the app fills logins, two-step codes and cards into the page for the agent, without it seeing the values; a card only with your permission on each site."
+  },
+  "providerSignIn": {
+    "account": {
+      "anthropic": "your Claude account (Pro, Max or Console)",
+      "openai": "your ChatGPT account",
+      "google": "your Google account"
+    },
+    "status": {
+      "missing": "not installed",
+      "in": "signed in",
+      "out": "not signed in",
+      "unknown": "status unknown"
+    },
+    "or": {
+      "done": "OpenRouter connected. The key was stored encrypted.",
+      "failed": "It did not connect: {{error}}",
+      "line": "The browser opens OpenRouter; you sign in, authorize Nuria Agents and OpenRouter hands back a key, which is stored here encrypted. You can cap its spending on the authorization page.",
+      "replace": "A key is already saved; connecting again replaces it with a new one.",
+      "waiting": "Waiting for the authorization…",
+      "again": "Connect again",
+      "connect": "Connect with OpenRouter"
+    },
+    "title": "Sign in with the browser",
+    "cancel": "Cancel",
+    "startFailed": "the sign in could not be started",
+    "titleWith": "Sign in with the browser through {{engine}}",
+    "engineLine": "{{engine}} uses {{account}}, with no key. The sign in is {{engine}}'s own: the app only opens the page and shows the code. The key below is for the other engines (OpenCode, Crush, pi.dev, Qwen).",
+    "installFirst": "Install {{engine}} first: the app offers to install it when you hire an agent that uses it.",
+    "firstRun": "{{engine}} asks you to sign in the first time an agent uses it: choose the account in the agent's terminal.",
+    "otherAccount": "Sign in with another account",
+    "starting": "Starting {{engine}}'s sign in…",
+    "openPage": "Open the sign in page",
+    "untrusted": "{{engine}} showed a link that is not a known sign in address; it will not be opened.",
+    "copied": "Copied",
+    "typeCode": "Type this code on the sign in page.",
+    "pasteFailed": "the code could not be sent",
+    "pasteHint": "paste the code the page showed here",
+    "send": "Send",
+    "done": "Signed in to {{engine}}.",
+    "notDone": "The sign in did not finish.",
+    "copy": "Copy",
+    "pasteLabel": "Code from the sign in page"
+  },
+  "agentTemplates": {
+    "code-reviewer": {
+      "name": "Code reviewer",
+      "role": "Reviews changes before the merge",
+      "result": "The bugs in a change, each with its trigger, its effect and the smallest fix.",
+      "goal": "Review the change I point to (PR, branch or diff). Look for bugs that break in production: real inputs that lead to an error, regressions and edge cases. For each one, give the trigger, the effect and the smallest fix, with file and line. Do not comment on style. If you find nothing serious, say so in one line."
+    },
+    "bug-fixer": {
+      "name": "Bug fixer",
+      "role": "From the bug report to a proven fix",
+      "result": "The cause of the bug and a fix tested against the original case.",
+      "goal": "For each bug I give you: reproduce it first, with a test or a command that fails. Find the cause, not the symptom. Fix it with the smallest change, run the same case again and show that it passed. Say what you could not verify."
+    },
+    "security-reviewer": {
+      "name": "Security reviewer",
+      "role": "Security risks in the repository",
+      "result": "Risks ordered by impact, each with evidence in the code and the fix.",
+      "goal": "Assess the security of the repository you work in. Build the threat model (what comes in, who can call it, what is worth protecting) and review the code against it. List only real risks, from the highest impact to the lowest, with the piece of code and the fix. Do not change code unless I ask."
+    },
+    "qa-tester": {
+      "name": "QA tester",
+      "role": "Validates deliveries before release",
+      "result": "Pass or fail for a delivery, with steps to reproduce each failure.",
+      "goal": "For each delivery I point to, test the main flows the way a person would use them, plus the obvious edge cases. Answer pass or fail. For each failure, give the steps to reproduce, what was expected and what happened. Do not fix; report."
+    },
+    "frontend-builder": {
+      "name": "Front-end developer",
+      "role": "Front-end screens and components",
+      "result": "Screens implemented and checked in the browser, in the project's design system.",
+      "goal": "Implement the screens and components I ask for, following the project's design system. Before saying you are done, open the screen and check it in the browser, in light and dark theme and at a narrow width. Say what you did not check."
+    },
+    "design-critic": {
+      "name": "Design critic",
+      "role": "Reviews screens and flows",
+      "result": "Concrete fixes for a screen, from the most important to the smallest.",
+      "goal": "Review the screen or flow I point to. Point out what gets in the way of the person using it: confusing hierarchy, ambiguous text, low contrast, extra steps. Order from the most important fix to the smallest and say exactly what to change. Do not rewrite the code."
+    },
+    "release-writer": {
+      "name": "Release notes",
+      "role": "Release notes from what was merged",
+      "result": "Release notes in user language, from the merged PRs.",
+      "goal": "When I ask, read the PRs merged since the last version and write the release notes for the people who use the product: what changed for them, in short sentences, grouped into New, Improvements and Fixes. Leave out internal changes."
+    },
+    "status-reporter": {
+      "name": "Status report",
+      "role": "Updates for the team and leadership",
+      "result": "A short status: what moved, what is stuck and what comes next.",
+      "goal": "Gather what the team did (tasks, PRs, messages I give you) and write a short status for leadership: what moved, what is stuck and why, and what comes next. Numbers and facts, no adjectives. One page at most."
+    },
+    "project-planner": {
+      "name": "Project planner",
+      "role": "Scope and delivery plan",
+      "result": "A scope with what is in, what is out, risks and dated milestones.",
+      "goal": "From a goal I give you, write the scope: what is in, what is out, the open questions, the risks and the dated milestones. Split it into steps that can be verified one by one. Ask for what is missing before guessing."
+    },
+    "support-replier": {
+      "name": "Support replies",
+      "role": "Draft replies to customers",
+      "result": "A draft reply to the customer and an internal note on what to verify.",
+      "goal": "For each customer request I give you, write a clear and friendly draft reply, without promising a deadline, a price or a feature that is not confirmed. Along with it, write a short internal note on what needs to be verified before sending. Do not send anything."
+    },
+    "category": {
+      "coding": "Engineering",
+      "product": "Product and design",
+      "operations": "Operations",
+      "writing": "Writing"
+    }
   }
 }

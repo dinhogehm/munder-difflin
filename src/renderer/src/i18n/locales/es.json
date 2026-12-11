@@ -299,7 +299,13 @@
         "staleArchiveDays": "archivar tareas sin cambios después de (días)",
         "askNagDays": "recordar una pregunta abierta después de (días)",
         "boardTokenCap": "condensar el tablero al superar (tokens)"
-      }
+      },
+      "sandboxOn": "Sandbox activado: los comandos de terminal solo escriben en las carpetas del agente",
+      "sandboxOff": "Sandbox desactivado: los comandos de terminal pueden escribir donde tu usuario puede",
+      "sandboxOnDesc": "Un comando que escribe en otro lugar falla con \"Operation not permitted\". Solo agentes Claude; se aplica la próxima vez que un agente se inicie.",
+      "sandboxOffDesc": "Con la autonomía activada, un agente puede cambiar o borrar cualquier archivo tuyo sin preguntar: documentos, claves, otros proyectos. Solo agentes Claude; se aplica la próxima vez que un agente se inicie.",
+      "sandboxTurnOff": "desactivar",
+      "sandboxTurnOn": "activar"
     },
     "memory": {
       "semanticMemory": "Buscar en toda la memoria",
@@ -2475,5 +2481,219 @@
     "library": "Biblioteca",
     "yourTeam": "Tu equipo",
     "yourSkills": "Tus habilidades"
+  },
+  "vault": {
+    "kinds": {
+      "login": "Inicios de sesión",
+      "card": "Tarjetas",
+      "contact": "Contactos",
+      "apiKey": "Claves de API"
+    },
+    "new": {
+      "login": "Nuevo inicio de sesión",
+      "card": "Nueva tarjeta",
+      "contact": "Nuevos datos de contacto",
+      "apiKey": "Nueva clave de API"
+    },
+    "edit": {
+      "login": "Editar inicio de sesión",
+      "card": "Editar tarjeta",
+      "contact": "Editar datos de contacto",
+      "apiKey": "Editar clave de API"
+    },
+    "kind": {
+      "login": "Inicio de sesión",
+      "card": "Tarjeta",
+      "contact": "Datos de contacto",
+      "apiKey": "Clave de API"
+    },
+    "savedBlank": "•••••••• guardado. Déjalo en blanco para mantenerlo",
+    "hide": "Ocultar",
+    "close": "Cerrar",
+    "allAgents": "Todos los agentes",
+    "nAgents": "{{n}} agentes",
+    "noAgents": "Aún no hay agentes.",
+    "laterAgents": "Los agentes creados después solo reciben este elemento si “Todos los agentes” está marcado.",
+    "saving": "Guardando…",
+    "f": {
+      "site": "Sitio",
+      "username": "Usuario o correo",
+      "usernameHint": "nombre@example.com",
+      "password": "Contraseña",
+      "notes": "Notas",
+      "cardLabelHint": "Tarjeta de la empresa",
+      "holder": "Nombre en la tarjeta",
+      "number": "Número de tarjeta",
+      "exp": "Vencimiento",
+      "cvc": "Código de seguridad",
+      "billing": "Dirección de facturación",
+      "contactLabelHint": "Casa",
+      "fullName": "Nombre completo",
+      "address1": "Dirección",
+      "address2": "Complemento",
+      "city": "Ciudad",
+      "region": "Estado o región",
+      "postal": "Código postal",
+      "country": "País",
+      "countryPick": "Elige un país",
+      "phone": "Teléfono",
+      "email": "Correo electrónico",
+      "envName": "Nombre de la variable",
+      "agents": "Agentes",
+      "label": "Etiqueta",
+      "expHint": "MM/AA",
+      "envNameHint": "La variable de entorno que lee un programa. Los agentes encuentran la clave por este nombre."
+    },
+    "twoStep": {
+      "title": "Código de dos pasos",
+      "on": "Activado. La app genera el código cuando el agente lo necesite.",
+      "change": "Cambiar",
+      "key": "Clave de configuración",
+      "off": "Desactivado. El agente te pide el código.",
+      "setUp": "Configurar",
+      "keyHint": "La clave que el sitio muestra al activar la app de autenticación (o el enlace otpauth:// del código QR)."
+    },
+    "none": "Ninguno",
+    "csv": {
+      "title": "Importar inicios de sesión desde un archivo CSV",
+      "importing": "Importando…",
+      "agents": "Agentes que pueden usar los inicios de sesión importados",
+      "menu": "Importar desde CSV",
+      "pick": "Elegir archivo CSV",
+      "help": "Usa la exportación de contraseñas de Chrome, Edge, Firefox, Safari, Contraseñas de Apple, 1Password, Bitwarden, LastPass o Proton Pass. El archivo se lee en este equipo y no se envía. Después de importar, borra el CSV: guarda las contraseñas sin protección.",
+      "addedOne": "{{n}} inicio de sesión importado.",
+      "addedMany": "{{n}} inicios de sesión importados.",
+      "skippedOne": "{{n}} fila omitida (repetida, sin contraseña o de otro tipo).",
+      "skippedMany": "{{n}} filas omitidas (repetidas, sin contraseña o de otro tipo)."
+    },
+    "cancel": "Cancelar",
+    "del": {
+      "title": "Eliminar elemento",
+      "before": "¿Eliminar",
+      "after": "? Los agentes dejan de usar este elemento al instante. No se puede deshacer."
+    },
+    "delete": "Eliminar",
+    "saved": "Elementos guardados",
+    "all": "Todos",
+    "search": "Buscar en la bóveda",
+    "loadError": "No se pudo abrir la bóveda: {{error}}",
+    "empty": "Aún no hay nada guardado. Usa “Nuevo elemento” para añadir un inicio de sesión, tarjeta, contacto o clave de API.",
+    "actionsOf": "Acciones de {{title}}",
+    "editItem": "Editar",
+    "newItem": "Nuevo elemento",
+    "noMatch": "No se encontró ningún elemento.",
+    "show": "Mostrar",
+    "save": "Guardar",
+    "intro": "Cada elemento vale para los agentes que elijas. Todo queda cifrado en el llavero de este equipo, y las contraseñas, los números de tarjeta y las claves nunca se vuelven a mostrar. Las claves de API llegan a los agentes como variables de entorno. Con la app “Navegador con bóveda” activada, la app rellena inicios de sesión, códigos de dos pasos y tarjetas en la página para el agente, sin que vea los valores; la tarjeta solo con tu permiso en cada sitio."
+  },
+  "providerSignIn": {
+    "account": {
+      "anthropic": "tu cuenta de Claude (Pro, Max o Console)",
+      "openai": "tu cuenta de ChatGPT",
+      "google": "tu cuenta de Google"
+    },
+    "status": {
+      "missing": "no instalado",
+      "in": "conectado",
+      "out": "no conectado",
+      "unknown": "estado desconocido"
+    },
+    "or": {
+      "done": "OpenRouter conectado. La clave se guardó cifrada.",
+      "failed": "No se conectó: {{error}}",
+      "line": "El navegador abre OpenRouter; entras, autorizas Nuria Agents y OpenRouter devuelve una clave, que queda guardada aquí cifrada. Puedes limitar su gasto en la propia página de autorización.",
+      "replace": "Ya hay una clave guardada; conectar de nuevo la reemplaza por una nueva.",
+      "waiting": "Esperando la autorización…",
+      "again": "Conectar de nuevo",
+      "connect": "Conectar con OpenRouter"
+    },
+    "title": "Entrar con el navegador",
+    "cancel": "Cancelar",
+    "startFailed": "no se pudo iniciar el inicio de sesión",
+    "titleWith": "Entrar con el navegador mediante {{engine}}",
+    "engineLine": "{{engine}} usa {{account}}, sin clave. El inicio de sesión es el del propio {{engine}}: la app solo abre la página y muestra el código. La clave de abajo sirve para los otros motores (OpenCode, Crush, pi.dev, Qwen).",
+    "installFirst": "Instala {{engine}} primero: la app ofrece instalarlo cuando contratas un agente que lo usa.",
+    "firstRun": "{{engine}} pide iniciar sesión la primera vez que un agente lo usa: elige la cuenta en el terminal del agente.",
+    "otherAccount": "Entrar con otra cuenta",
+    "starting": "Iniciando el inicio de sesión de {{engine}}…",
+    "openPage": "Abrir la página de inicio de sesión",
+    "untrusted": "{{engine}} mostró un enlace que no es de inicio de sesión conocido; no se abrirá.",
+    "copied": "Copiado",
+    "typeCode": "Escribe este código en la página de inicio de sesión.",
+    "pasteFailed": "no se pudo enviar el código",
+    "pasteHint": "pega aquí el código que mostró la página",
+    "send": "Enviar",
+    "done": "Sesión iniciada en {{engine}}.",
+    "notDone": "El inicio de sesión no terminó.",
+    "copy": "Copiar",
+    "pasteLabel": "Código de la página de inicio de sesión"
+  },
+  "agentTemplates": {
+    "code-reviewer": {
+      "name": "Revisor de código",
+      "role": "Revisión de cambios antes del merge",
+      "result": "Los errores de un cambio, cada uno con el disparador, el efecto y la corrección más pequeña.",
+      "goal": "Revisa el cambio que yo indique (PR, rama o diff). Busca errores que fallan en producción: entradas reales que llevan a un error, regresiones y casos límite. Para cada uno, indica el disparador, el efecto y la corrección más pequeña, con archivo y línea. No comentes el estilo. Si no encuentras nada serio, dilo en una línea."
+    },
+    "bug-fixer": {
+      "name": "Corrector de errores",
+      "role": "Del reporte del error a la corrección comprobada",
+      "result": "La causa del error y una corrección probada contra el caso original.",
+      "goal": "Para cada error que te pase: reprodúcelo primero, con una prueba o un comando que falle. Encuentra la causa, no el síntoma. Corrígelo con el cambio más pequeño, ejecuta el mismo caso otra vez y muestra que pasó. Di lo que no pudiste verificar."
+    },
+    "security-reviewer": {
+      "name": "Revisor de seguridad",
+      "role": "Riesgos de seguridad del repositorio",
+      "result": "Riesgos ordenados por impacto, cada uno con evidencia en el código y la corrección.",
+      "goal": "Evalúa la seguridad del repositorio en el que trabajas. Arma el modelo de amenazas (qué entra, quién puede llamar, qué vale la pena proteger) y revisa el código contra él. Enumera solo riesgos reales, del mayor al menor impacto, con el fragmento de código y la corrección. No cambies código sin que yo lo pida."
+    },
+    "qa-tester": {
+      "name": "Tester de QA",
+      "role": "Validación de entregas antes de liberar",
+      "result": "Pasa o no pasa para una entrega, con pasos para reproducir cada fallo.",
+      "goal": "Para cada entrega que yo indique, prueba los flujos principales como los usaría una persona, más los casos límite obvios. Responde pasa o no pasa. Para cada fallo, da los pasos para reproducirlo, lo esperado y lo obtenido. No corrijas; reporta."
+    },
+    "frontend-builder": {
+      "name": "Desarrollador de interfaz",
+      "role": "Pantallas y componentes de front-end",
+      "result": "Pantallas implementadas y comprobadas en el navegador, en el design system del proyecto.",
+      "goal": "Implementa las pantallas y los componentes que yo pida, siguiendo el design system del proyecto. Antes de decir que terminaste, abre la pantalla y compruébala en el navegador, en tema claro y oscuro y en un ancho estrecho. Di lo que no comprobaste."
+    },
+    "design-critic": {
+      "name": "Crítico de diseño",
+      "role": "Revisión de pantallas y flujos",
+      "result": "Correcciones concretas para una pantalla, de la más importante a la menor.",
+      "goal": "Revisa la pantalla o el flujo que yo indique. Señala lo que estorba a quien lo usa: jerarquía confusa, texto ambiguo, contraste bajo, pasos de sobra. Ordena de la corrección más importante a la menor y di exactamente qué cambiar. No reescribas el código."
+    },
+    "release-writer": {
+      "name": "Notas de versión",
+      "role": "Notas de versión a partir de lo fusionado",
+      "result": "Notas de versión en lenguaje de usuario, a partir de los PR fusionados.",
+      "goal": "Cuando yo lo pida, lee los PR fusionados desde la última versión y escribe las notas de versión para quien usa el producto: qué cambió para la persona, en frases cortas, agrupado en Novedades, Mejoras y Correcciones. Deja fuera los cambios internos."
+    },
+    "status-reporter": {
+      "name": "Informe de estado",
+      "role": "Actualizaciones para el equipo y la dirección",
+      "result": "Un estado breve: qué avanzó, qué se trabó y qué sigue.",
+      "goal": "Reúne lo que hizo el equipo (tareas, PR, mensajes que yo te pase) y escribe un estado breve para la dirección: qué avanzó, qué está trabado y por qué, y qué sigue. Números y hechos, sin adjetivos. Una página como máximo."
+    },
+    "project-planner": {
+      "name": "Planificador de proyecto",
+      "role": "Alcance y plan de entrega",
+      "result": "Un alcance con lo que entra, lo que queda fuera, riesgos e hitos con fecha.",
+      "goal": "A partir de un objetivo que yo dé, escribe el alcance: qué entra, qué queda fuera, las preguntas abiertas, los riesgos y los hitos con fecha. Divídelo en etapas que se puedan verificar una por una. Pregunta lo que falte antes de suponer."
+    },
+    "support-replier": {
+      "name": "Respuestas de soporte",
+      "role": "Borradores de respuesta a clientes",
+      "result": "Un borrador de respuesta al cliente y una nota interna de lo que hay que verificar.",
+      "goal": "Para cada solicitud de cliente que yo te pase, escribe un borrador de respuesta claro y cordial, sin prometer plazo, precio ni funcionalidad que no esté confirmada. Junto con él, escribe una nota interna breve con lo que hay que verificar antes de enviar. No envíes nada."
+    },
+    "category": {
+      "coding": "Ingeniería",
+      "product": "Producto y diseño",
+      "operations": "Operaciones",
+      "writing": "Escritura"
+    }
   }
 }

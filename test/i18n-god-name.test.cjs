@@ -17,7 +17,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const locale = (l) => JSON.parse(read(`src/renderer/src/i18n/locales/${l}.json`));
-const LOCALES = ['en', 'zh-CN'];
+const LOCALES = ['en', 'pt-BR', 'es'];
 
 function flatten(obj, pre = '', out = {}) {
   for (const [k, v] of Object.entries(obj)) {
@@ -73,31 +73,42 @@ test('every per-agent string has a call site that actually passes a name', () =>
   }
 });
 
-test('en and zh-CN carry exactly the same keys', () => {
-  const en = Object.keys(flatten(locale('en'))).sort();
-  const zh = Object.keys(flatten(locale('zh-CN'))).sort();
-  assert.deepEqual(zh, en);
-});
+for (const other of ['pt-BR', 'es']) {
+  test(`en and ${other} carry exactly the same keys`, () => {
+    const en = Object.keys(flatten(locale('en'))).sort();
+    const o = Object.keys(flatten(locale(other))).sort();
+    assert.deepEqual(o, en);
+  });
 
-test('every {{placeholder}} in en has the same placeholders in zh-CN', () => {
-  // A translation that drops an interpolation renders a literal gap.
-  const en = flatten(locale('en'));
-  const zh = flatten(locale('zh-CN'));
-  const vars = (v) => [...new Set((text(v).match(/\{\{(\w+)\}\}/g) || []))].sort();
-  const drift = Object.keys(en)
-    .filter((k) => JSON.stringify(vars(en[k])) !== JSON.stringify(vars(zh[k])))
-    .map((k) => `${k}: en=${vars(en[k])} zh=${vars(zh[k])}`);
-  assert.deepEqual(drift, [], `placeholder drift:\n  ${drift.join('\n  ')}`);
+  test(`every {{placeholder}} in en has the same placeholders in ${other}`, () => {
+    // A translation that drops an interpolation renders a literal gap.
+    const en = flatten(locale('en'));
+    const o = flatten(locale(other));
+    const vars = (v) => [...new Set((text(v).match(/\{\{(\w+)\}\}/g) || []))].sort();
+    const drift = Object.keys(en)
+      .filter((k) => JSON.stringify(vars(en[k])) !== JSON.stringify(vars(o[k])))
+      .map((k) => `${k}: en=${vars(en[k])} ${other}=${vars(o[k])}`);
+    assert.deepEqual(drift, [], `placeholder drift:\n  ${drift.join('\n  ')}`);
+  });
+}
+
+test('the app offers exactly pt-BR, en and es', () => {
+  const src = read('src/renderer/src/i18n/index.ts');
+  const codes = [...src.slice(src.indexOf('export const LANGUAGES'), src.indexOf('] as const;')).matchAll(/code: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(codes, ['pt-BR', 'en', 'es']);
+  const files = require('node:fs').readdirSync(require('node:path').join(__dirname, '..', 'src/renderer/src/i18n/locales')).sort();
+  assert.deepEqual(files, ['en.json', 'es.json', 'pt-BR.json']);
 });
 
 // --- the language default ---------------------------------------------------
 
-test('with nothing saved the app starts in English, never the OS locale', () => {
+test('with nothing saved the app starts in pt-BR, never the OS locale', () => {
   const src = read('src/renderer/src/i18n/index.ts');
   const fn = src.slice(src.indexOf('function detectLanguage'));
   const body = fn.slice(0, fn.indexOf('\n}'));
   assert.doesNotMatch(body, /navigator/, 'detectLanguage reads the OS locale again');
-  assert.match(body, /return 'en';/, 'detectLanguage does not fall back to English');
+  assert.match(body, /return DEFAULT_LANGUAGE;/, 'detectLanguage does not fall back to the default');
+  assert.match(src, /DEFAULT_LANGUAGE: LanguageCode = 'pt-BR'/);
 });
 
 test('godName reaches i18next as a default variable, so no call site must pass it', () => {

@@ -2481,5 +2481,219 @@
     "library": "Biblioteca",
     "yourTeam": "Sua equipe",
     "yourSkills": "Suas habilidades"
+  },
+  "vault": {
+    "kinds": {
+      "login": "Logins",
+      "card": "Cartões",
+      "contact": "Contatos",
+      "apiKey": "Chaves de API"
+    },
+    "new": {
+      "login": "Novo login",
+      "card": "Novo cartão",
+      "contact": "Novos dados de contato",
+      "apiKey": "Nova chave de API"
+    },
+    "edit": {
+      "login": "Editar login",
+      "card": "Editar cartão",
+      "contact": "Editar dados de contato",
+      "apiKey": "Editar chave de API"
+    },
+    "kind": {
+      "login": "Login",
+      "card": "Cartão",
+      "contact": "Dados de contato",
+      "apiKey": "Chave de API"
+    },
+    "savedBlank": "•••••••• salvo. Deixe em branco para manter",
+    "hide": "Ocultar",
+    "close": "Fechar",
+    "allAgents": "Todos os agentes",
+    "nAgents": "{{n}} agentes",
+    "noAgents": "Nenhum agente ainda.",
+    "laterAgents": "Agentes criados depois só recebem este item se “Todos os agentes” estiver marcado.",
+    "saving": "Salvando…",
+    "f": {
+      "site": "Site",
+      "username": "Usuário ou e-mail",
+      "usernameHint": "nome@example.com",
+      "password": "Senha",
+      "notes": "Notas",
+      "cardLabelHint": "Cartão da empresa",
+      "holder": "Nome no cartão",
+      "number": "Número do cartão",
+      "exp": "Validade",
+      "cvc": "Código de segurança",
+      "billing": "Endereço de cobrança",
+      "contactLabelHint": "Casa",
+      "fullName": "Nome completo",
+      "address1": "Endereço",
+      "address2": "Complemento",
+      "city": "Cidade",
+      "region": "Estado ou região",
+      "postal": "CEP ou código postal",
+      "country": "País",
+      "countryPick": "Escolha um país",
+      "phone": "Telefone",
+      "email": "Endereço de e-mail",
+      "envName": "Nome da variável",
+      "agents": "Agentes",
+      "label": "Rótulo",
+      "expHint": "MM/AA",
+      "envNameHint": "A variável de ambiente que um programa lê. Os agentes encontram a chave por este nome."
+    },
+    "twoStep": {
+      "title": "Código de duas etapas",
+      "on": "Ativado. O app gera o código quando o agente precisar.",
+      "change": "Trocar",
+      "key": "Chave de configuração",
+      "off": "Desativado. O agente pede o código a você.",
+      "setUp": "Configurar",
+      "keyHint": "A chave que o site mostra ao ativar o app autenticador (ou o link otpauth:// do QR code)."
+    },
+    "none": "Nenhum",
+    "csv": {
+      "title": "Importar logins de um arquivo CSV",
+      "importing": "Importando…",
+      "agents": "Agentes que podem usar os logins importados",
+      "menu": "Importar de CSV",
+      "pick": "Escolher arquivo CSV",
+      "help": "Use a exportação de senhas do Chrome, Edge, Firefox, Safari, Senhas da Apple, 1Password, Bitwarden, LastPass ou Proton Pass. O arquivo é lido neste computador e não é enviado. Depois de importar, apague o CSV: ele guarda as senhas sem proteção.",
+      "addedOne": "{{n}} login importado.",
+      "addedMany": "{{n}} logins importados.",
+      "skippedOne": "{{n}} linha ignorada (repetida, sem senha ou de outro tipo).",
+      "skippedMany": "{{n}} linhas ignoradas (repetidas, sem senha ou de outro tipo)."
+    },
+    "cancel": "Cancelar",
+    "del": {
+      "title": "Excluir item",
+      "before": "Excluir",
+      "after": "? Os agentes deixam de usar este item na hora. Não dá para desfazer."
+    },
+    "delete": "Excluir",
+    "saved": "Itens salvos",
+    "all": "Todos",
+    "search": "Pesquisar no cofre",
+    "loadError": "Não foi possível abrir o cofre: {{error}}",
+    "empty": "Nada salvo ainda. Use “Novo item” para adicionar um login, cartão, contato ou chave de API.",
+    "actionsOf": "Ações de {{title}}",
+    "editItem": "Editar",
+    "newItem": "Novo item",
+    "noMatch": "Nenhum item encontrado.",
+    "show": "Mostrar",
+    "save": "Salvar",
+    "intro": "Cada item vale para os agentes que você escolher. Tudo fica criptografado no chaveiro deste computador, e senhas, números de cartão e chaves nunca são mostrados de novo. As chaves de API chegam aos agentes como variáveis de ambiente. Com o app “Navegador com cofre” ligado, o app preenche logins, códigos de duas etapas e cartões na página para o agente, sem ele ver os valores; cartão só com a sua permissão em cada site."
+  },
+  "providerSignIn": {
+    "account": {
+      "anthropic": "sua conta Claude (Pro, Max ou Console)",
+      "openai": "sua conta ChatGPT",
+      "google": "sua conta Google"
+    },
+    "status": {
+      "missing": "não instalado",
+      "in": "conectado",
+      "out": "não conectado",
+      "unknown": "estado desconhecido"
+    },
+    "or": {
+      "done": "OpenRouter conectado. A chave foi guardada criptografada.",
+      "failed": "Não conectou: {{error}}",
+      "line": "O navegador abre o OpenRouter; você entra, autoriza o Nuria Agents e o OpenRouter devolve uma chave, que fica guardada aqui criptografada. Dá para limitar o gasto dela na própria página de autorização.",
+      "replace": "Já existe uma chave salva; conectar de novo troca por uma nova.",
+      "waiting": "Esperando a autorização…",
+      "again": "Conectar de novo",
+      "connect": "Conectar com OpenRouter"
+    },
+    "title": "Entrar pelo navegador",
+    "cancel": "Cancelar",
+    "startFailed": "não foi possível começar o login",
+    "titleWith": "Entrar pelo navegador com o {{engine}}",
+    "engineLine": "O {{engine}} usa {{account}}, sem chave. O login é o do próprio {{engine}}: o app só abre a página e mostra o código. A chave abaixo serve para os outros motores (OpenCode, Crush, pi.dev, Qwen).",
+    "installFirst": "Instale o {{engine}} primeiro: o app oferece a instalação quando você contrata um agente com ele.",
+    "firstRun": "O {{engine}} pede o login na primeira vez que um agente o usa: escolha a conta no terminal do agente.",
+    "otherAccount": "Entrar com outra conta",
+    "starting": "Começando o login do {{engine}}…",
+    "openPage": "Abrir a página de login",
+    "untrusted": "O {{engine}} mostrou um link que não é de login conhecido; ele não será aberto.",
+    "copied": "Copiado",
+    "typeCode": "Digite este código na página de login.",
+    "pasteFailed": "não foi possível enviar o código",
+    "pasteHint": "cole aqui o código que a página mostrou",
+    "send": "Enviar",
+    "done": "Login concluído no {{engine}}.",
+    "notDone": "O login não terminou.",
+    "copy": "Copiar",
+    "pasteLabel": "Código da página de login"
+  },
+  "agentTemplates": {
+    "code-reviewer": {
+      "name": "Revisor de código",
+      "role": "Revisão de mudanças antes do merge",
+      "result": "Os bugs de uma mudança, cada um com o gatilho, o efeito e a menor correção.",
+      "goal": "Revise a mudança que eu indicar (PR, branch ou diff). Procure bugs que quebram em produção: entradas reais que levam a erro, regressões e casos de borda. Para cada um, diga o gatilho, o efeito e a menor correção, com arquivo e linha. Não comente estilo. Se não achar nada sério, diga isso em uma linha."
+    },
+    "bug-fixer": {
+      "name": "Corretor de bugs",
+      "role": "Do relato do bug até a correção comprovada",
+      "result": "A causa do bug e uma correção testada contra o caso original.",
+      "goal": "Para cada bug que eu passar: reproduza primeiro, com um teste ou um comando que falha. Ache a causa, não o sintoma. Corrija com a menor mudança, rode o mesmo caso de novo e mostre que passou. Diga o que não conseguiu verificar."
+    },
+    "security-reviewer": {
+      "name": "Revisor de segurança",
+      "role": "Riscos de segurança do repositório",
+      "result": "Riscos ordenados por impacto, cada um com evidência no código e a correção.",
+      "goal": "Avalie a segurança do repositório em que você trabalha. Monte o modelo de ameaças (o que entra, quem pode chamar, o que vale proteger) e revise o código contra ele. Liste só riscos reais, do maior para o menor impacto, com o trecho de código e a correção. Não altere código sem eu pedir."
+    },
+    "qa-tester": {
+      "name": "Testador de QA",
+      "role": "Validação de entregas antes de liberar",
+      "result": "Passa ou não passa para uma entrega, com passos para reproduzir cada falha.",
+      "goal": "Para cada entrega que eu indicar, teste os fluxos principais como uma pessoa usaria, mais os casos de borda óbvios. Responda passa ou não passa. Para cada falha, dê os passos para reproduzir, o esperado e o obtido. Não corrija; reporte."
+    },
+    "frontend-builder": {
+      "name": "Desenvolvedor de interface",
+      "role": "Telas e componentes de front-end",
+      "result": "Telas implementadas e conferidas no navegador, no design system do projeto.",
+      "goal": "Implemente as telas e os componentes que eu pedir, seguindo o design system do projeto. Antes de dizer que terminou, abra a tela e confira no navegador, em tema claro e escuro e numa largura estreita. Diga o que não conferiu."
+    },
+    "design-critic": {
+      "name": "Crítico de design",
+      "role": "Revisão de telas e fluxos",
+      "result": "Correções concretas para uma tela, da mais importante para a menor.",
+      "goal": "Revise a tela ou o fluxo que eu indicar. Aponte o que atrapalha quem usa: hierarquia confusa, texto ambíguo, contraste baixo, passos sobrando. Ordene da correção mais importante para a menor e diga exatamente o que mudar. Não reescreva o código."
+    },
+    "release-writer": {
+      "name": "Notas de versão",
+      "role": "Notas de versão a partir do que foi mesclado",
+      "result": "Notas de versão em linguagem de usuário, a partir dos PRs mesclados.",
+      "goal": "Quando eu pedir, leia os PRs mesclados desde a última versão e escreva as notas de versão para quem usa o produto: o que mudou para a pessoa, em frases curtas, agrupado em Novidades, Melhorias e Correções. Deixe de fora mudanças internas."
+    },
+    "status-reporter": {
+      "name": "Relatório de status",
+      "role": "Atualizações para a equipe e a liderança",
+      "result": "Um status curto: o que andou, o que travou e o que vem a seguir.",
+      "goal": "Junte o que a equipe fez (tarefas, PRs, mensagens que eu passar) e escreva um status curto para a liderança: o que andou, o que está travado e por quê, e o que vem a seguir. Números e fatos, sem adjetivos. Uma página no máximo."
+    },
+    "project-planner": {
+      "name": "Planejador de projeto",
+      "role": "Escopo e plano de entrega",
+      "result": "Um escopo com o que entra, o que fica de fora, riscos e marcos com data.",
+      "goal": "A partir de um objetivo que eu der, escreva o escopo: o que entra, o que fica de fora, as perguntas em aberto, os riscos e os marcos com data. Divida em etapas que possam ser verificadas uma a uma. Pergunte o que faltar antes de chutar."
+    },
+    "support-replier": {
+      "name": "Respostas de suporte",
+      "role": "Rascunhos de resposta a clientes",
+      "result": "Um rascunho de resposta ao cliente e uma nota interna do que verificar.",
+      "goal": "Para cada pedido de cliente que eu passar, escreva um rascunho de resposta claro e cordial, sem prometer prazo, preço ou funcionalidade que não esteja confirmada. Junto, escreva uma nota interna curta com o que precisa ser verificado antes de enviar. Não envie nada."
+    },
+    "category": {
+      "coding": "Engenharia",
+      "product": "Produto e design",
+      "operations": "Operações",
+      "writing": "Escrita"
+    }
   }
 }

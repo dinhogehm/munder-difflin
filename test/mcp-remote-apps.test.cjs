@@ -96,7 +96,8 @@ const OAUTH_APPS = {
   webflow: 'https://mcp.webflow.com/mcp',
   intercom: 'https://mcp.intercom.com/mcp',
   monday: 'https://mcp.monday.com/mcp',
-  zapier: 'https://mcp.zapier.com/api/mcp/mcp'
+  zapier: 'https://mcp.zapier.com/api/mcp/mcp',
+  piperun: 'https://api.pipe.run/v1/mcp'
 };
 const PUBLIC_APPS = { huggingface: 'https://huggingface.co/mcp', exa: 'https://mcp.exa.ai/mcp' };
 

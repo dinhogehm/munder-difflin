@@ -25,3 +25,15 @@ test('template ids are unique and suggested skills exist in the library', () => 
     for (const s of t.skills) assert.ok(libraryIds.has(s), `${t.id} suggests unknown skill ${s}`);
   }
 });
+
+test('every template has its text in the three languages', () => {
+  for (const loc of ['pt-BR', 'en', 'es']) {
+    const d = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/i18n/locales', `${loc}.json`), 'utf8')).agentTemplates;
+    for (const t of AGENT_TEMPLATES) {
+      for (const f of ['name', 'role', 'result', 'goal']) assert.ok(d[t.id] && d[t.id][f], `${loc}: ${t.id}.${f}`);
+      assert.ok(d.category[t.category], `${loc}: category ${t.category}`);
+    }
+  }
+  const pt = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/i18n/locales/pt-BR.json'), 'utf8')).agentTemplates;
+  for (const t of AGENT_TEMPLATES) assert.equal(pt[t.id].goal, t.goal, `${t.id}: pt-BR drifted from the data file`);
+});

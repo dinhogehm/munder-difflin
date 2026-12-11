@@ -145,13 +145,16 @@ export const AGENT_TEMPLATES: readonly AgentTemplate[] = [
   }
 ];
 
-/** The hire manifest a template opens the Add Agent form with. */
-export function templateManifest(t: AgentTemplate): HireManifest {
+/** The hire manifest a template opens the Add Agent form with. `text` is the
+ *  template's name, role and goal in the app's language (the renderer reads
+ *  them from `agentTemplates.<id>.*` in the locale files); without it, the
+ *  Portuguese written here. */
+export function templateManifest(t: AgentTemplate, text: Partial<Pick<AgentTemplate, 'name' | 'role' | 'goal'>> = {}): HireManifest {
   return {
     spec: HIRE_SPEC_V1,
-    name: t.name,
-    description: t.role,
-    goal: t.goal,
+    name: text.name ?? t.name,
+    description: text.role ?? t.role,
+    goal: text.goal ?? t.goal,
     character: t.character,
     accent: t.accent
   };
