@@ -419,7 +419,7 @@ function sweepResults(dir: string, now: number): void {
 
 const README = `# Connections: set them up yourself
 
-Munder Difflin applies connection requests that an agent writes into its OWN folder:
+Nuria Agents applies connection requests that an agent writes into its OWN folder:
 
     $AGENT_DIR/connections/requests/<anything>.json
 
