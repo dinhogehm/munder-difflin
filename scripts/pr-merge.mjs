@@ -57,8 +57,16 @@ const cleanup = () => {
   spawnSync('git', ['worktree', 'remove', '--force', wt], { cwd: repo });
   rmSync(wt, { recursive: true, force: true });
 };
+// fail() exits the process, which skips `finally`; this still removes the worktree.
+process.on('exit', cleanup);
 const failedTests = (dir) => {
-  const r = spawnSync('node', ['--test', '--test-reporter=spec', ...focused], { cwd: dir, encoding: 'utf8', timeout: 540_000 });
+  const r = spawnSync('node', ['--test', '--test-reporter=spec', ...focused], {
+    cwd: dir, encoding: 'utf8', timeout: 1_200_000, maxBuffer: 512 * 1024 * 1024
+  });
+  // A run cut short (time limit, output limit) would list too few failures
+  // and make the comparison lie, so it stops the gate instead.
+  if (r.error || r.signal) fail(`test run did not finish: ${r.error?.message ?? r.signal}`);
+  if (!/^ℹ fail \d+/m.test(r.stdout || '')) fail('test run printed no summary');
   return new Set((r.stdout || '').split('\n').filter((l) => /^✖ /.test(l)).map((l) => l.replace(/ \([0-9.]+ms\)$/, '').trim()));
 };
 let focused = [];
