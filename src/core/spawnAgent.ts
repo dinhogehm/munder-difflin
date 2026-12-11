@@ -24,6 +24,7 @@ import { linkWorktreeDeps } from '../main/worktreeDeps';
 import { seedSessionTranscript } from '../main/transcript';
 import { analytics } from '../main/analytics';
 import { customSecretEnv, customSecretNames } from '../shared/customSecrets';
+import { apiKeyAllowed } from '../main/vault';
 import { withCodexFolder } from '../shared/codexRemote';
 import { pickResumableSession } from '../shared/resumeKey';
 import { chooseResumeSession, providerSessionStore, sessionIdFits, type DirLister, type StoreContext } from '../shared/resumeStore';
@@ -765,7 +766,11 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
     // whatever its CLI, gets each one as the env var of its name. Read MAIN ONLY
     // here; never over the harness's own vars (shared/customSecrets.ts).
     if (opts.hive) {
-      const custom = customSecretEnv(customSecretNames(integrations.listSecretRefs()), (ref) => integrations.getSecret(ref, { kind: 'env' }), opts.env ?? {});
+      // Only the keys the vault gives this agent (main/vault.ts: no list, every agent).
+      const refs = integrations.listSecretRefs();
+      const agentId = opts.hive.id;
+      const names = customSecretNames(refs).filter((n) => apiKeyAllowed(n, agentId, (ref) => integrations.getSecret(ref, { kind: 'app' }), (ref) => refs.includes(ref)));
+      const custom = customSecretEnv(names, (ref) => integrations.getSecret(ref, { kind: 'env' }), opts.env ?? {});
       if (Object.keys(custom).length > 0) opts.env = { ...(opts.env ?? {}), ...custom };
       // The GitHub token, for git and gh (shared/githubToken.ts). After the secrets: one named GH_TOKEN stands.
       const github = githubStartEnv(githubToken(integrations.listRecords?.() ?? [], (ref, use) => integrations.getSecret(ref, use)), { GIT_CONFIG_COUNT: process.env.GIT_CONFIG_COUNT, ...(opts.env ?? {}) });

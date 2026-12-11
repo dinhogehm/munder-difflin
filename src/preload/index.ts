@@ -26,6 +26,7 @@ export type { HookEvent } from '../shared/hookEvents';
 import type { LocalSkill, CatalogSkill } from '../main/skills';
 export type { LocalSkill, CatalogSkill } from '../main/skills';
 import type { LibraryItem } from '../main/skillLibrary';
+import type { VaultImportResult, VaultItemView, VaultResult, VaultSaveInput, VaultSummary } from '../shared/vault';
 export type { LibraryItem } from '../main/skillLibrary';
 import type {
   ContextRule, ContextTriggerConfig, TriggerHistoryEntry, WebhookTrigger
@@ -1759,6 +1760,12 @@ const api = {
   // returns a secret value to the renderer. Method names match registryClient's
   // feature-detection (camelCase ↔ colon-channel), so its real path activates as-is.
   // Custom secrets (Keys & Secrets): names out, values in, never a value out.
+  /** The vault (main/vault.ts). Secret fields are write-only: never returned. */
+  vaultList: (): Promise<VaultResult<VaultSummary[]>> => ipcRenderer.invoke('vault:list'),
+  vaultView: (id: string): Promise<VaultResult<VaultItemView>> => ipcRenderer.invoke('vault:view', id),
+  vaultSave: (input: VaultSaveInput): Promise<VaultResult<string>> => ipcRenderer.invoke('vault:save', input),
+  vaultRemove: (id: string): Promise<VaultResult> => ipcRenderer.invoke('vault:remove', id),
+  vaultImportCsv: (agents: string[] | null): Promise<VaultResult<VaultImportResult> & { canceled?: boolean }> => ipcRenderer.invoke('vault:importCsv', agents),
   customSecretList: (): Promise<string[]> => ipcRenderer.invoke('customSecret:list'),
   customSecretSet: (req: { name: string; value: string }): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('customSecret:set', req),

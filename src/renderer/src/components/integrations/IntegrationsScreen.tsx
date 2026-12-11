@@ -47,6 +47,7 @@ import { SlackPostSwitch, SlackSetup, SlackSwitch, SlackWhoAnswers, useSlackView
 import { AddInboundSheet, WebhookSetup, WebhookSwitch, WebhookWhoAnswers, sourceOf, useInboundHooks, type InboundHooks } from '../settings/InboundIntegrations';
 import { ConnectionSetup, connRemoveTaskId, isGitTemplate, templateName, useConnectionDraft, useFmtTest } from '../settings/ServiceConnections';
 import { AddSecretSetup, CustomSecretSetup, ProviderKeySetup } from '../settings/KeysSecretsSection';
+import { VaultScreen } from '../vault/VaultScreen';
 import { PROVIDER_KEY_BACKENDS, keyTaskId } from '../settings/providerKeys';
 import { ServiceLogo, logoIdFor, type ServiceLogoId } from './ServiceLogo';
 import {
@@ -421,14 +422,17 @@ function Body({ config, draft }: { config: HarnessConfig; draft: SettingsDraft }
           <KindCard kind="use" icon="terminal" count={onCount('use')} on={kindFilter === 'use'} onPress={() => setKindFilter(kindFilter === 'use' ? null : 'use')} />
         </div>
       )}
-      {hubTab === 'keys' || shownKey === PROVIDERS_ITEM ? (
+      {hubTab === 'keys' ? (
+        // Keys and secrets is the vault (vault/VaultScreen.tsx).
+        <div className="cth-scroll-hidden" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }} data-integrations-keys-only="keys">
+          <VaultScreen />
+        </div>
+      ) : shownKey === PROVIDERS_ITEM ? (
         // Keys and secrets has no list: its grid takes the whole width, and a
         // secret's page leads back to it.
         <div style={{ flex: 1, minHeight: 0, display: 'flex', paddingTop: 10 }} data-integrations-keys-only={hubTab}>
           <section aria-label={shown?.name ?? t(`integrations.hub.tab.${hubTab}`)} style={{ ...CARD, flex: 1 }} data-integrations-pane={shownKey ?? ''}>
-            {shownKey === KEYS_ITEM || shownKey === PROVIDERS_ITEM
-              ? <div className="cth-scroll-hidden" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: narrow ? 16 : 20 }}>{pane}</div>
-              : pane}
+            <div className="cth-scroll-hidden" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: narrow ? 16 : 20 }}>{pane}</div>
           </section>
         </div>
       ) : (

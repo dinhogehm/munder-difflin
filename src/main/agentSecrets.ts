@@ -52,6 +52,9 @@ export interface AgentSecretsDeps {
   /** Decrypt one ref now; undefined when nothing is saved. */
   getSecret: (ref: string) => string | undefined;
   log: (event: SecretReadEvent) => void;
+  /** Whether this agent may use the custom secret `name` (the vault's agent
+   *  list). Absent: every agent. Provider keys are not scoped. */
+  customAllowed?: (name: string) => boolean;
 }
 
 export interface AgentSecretsAnswer { status: number; body: unknown }
@@ -64,11 +67,11 @@ export const SECRET_NOT_FOUND = Object.freeze({
 });
 
 /** The names this agent may use right now, provider keys first. */
-export function agentSecretNames(deps: Pick<AgentSecretsDeps, 'providers' | 'listRefs'>): AgentSecretEntry[] {
+export function agentSecretNames(deps: Pick<AgentSecretsDeps, 'providers' | 'listRefs' | 'customAllowed'>): AgentSecretEntry[] {
   const refs = deps.listRefs();
   const held = new Set(refs);
   const out: AgentSecretEntry[] = deps.providers.filter((p) => held.has(p.ref)).map((p) => ({ name: p.envVar, kind: 'provider' as const }));
-  for (const name of customSecretNames(refs)) out.push({ name, kind: 'custom' });
+  for (const name of customSecretNames(refs)) if (!deps.customAllowed || deps.customAllowed(name)) out.push({ name, kind: 'custom' });
   return out;
 }
 
@@ -90,7 +93,9 @@ export function agentSecretsRoute(agentId: string, route: 'list' | 'read', body:
 
   const raw = body && typeof body === 'object' ? (body as { name?: unknown }).name : undefined;
   const name = typeof raw === 'string' ? raw : '';
-  const ref = nameShaped(name) ? secretRefForName(name, deps.providers) : undefined;
+  let ref = nameShaped(name) ? secretRefForName(name, deps.providers) : undefined;
+  // A key the vault keeps from this agent answers like one never saved.
+  if (ref && !deps.providers.some((p) => p.ref === ref) && deps.customAllowed && !deps.customAllowed(name)) ref = undefined;
   let value: string | undefined;
   try { value = ref ? deps.getSecret(ref) : undefined; } catch { value = undefined; }
   const ok = typeof value === 'string' && value.length > 0;
