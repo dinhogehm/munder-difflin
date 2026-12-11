@@ -45,7 +45,7 @@ const NOTES_MAX = 8000;
 
 type Stored =
   | { kind: 'login'; site: string; username: string; password: string; totpKey: string; notes: string; agents: string[] | null; addedAt: number }
-  | { kind: 'card'; label: string; holder: string; number: string; expMonth: string; expYear: string; cvc: string; billingContactId: string; agents: string[] | null; addedAt: number }
+  | { kind: 'card'; label: string; holder: string; number: string; expMonth: string; expYear: string; cvc: string; billingContactId: string; agents: string[] | null; addedAt: number; fillSites?: string[] }
   | { kind: 'contact'; label: string; fullName: string; address1: string; address2: string; city: string; region: string; postalCode: string; country: string; phone: string; email: string; agents: string[] | null; addedAt: number };
 
 interface KeyMeta { agents: string[] | null; notes: string; addedAt: number }
@@ -217,7 +217,9 @@ export function createVault(store: VaultStore) {
       if (billingContactId && readItem(billingContactId)?.kind !== 'contact') return { ok: false, error: 'o endereço de cobrança não existe mais' };
       return writeItem(id, {
         kind: 'card', label: str(input.label).trim(), holder: str(input.holder).trim(), number,
-        expMonth, expYear: expYear.length === 2 ? `20${expYear}` : expYear, cvc, billingContactId, agents, addedAt
+        expMonth, expYear: expYear.length === 2 ? `20${expYear}` : expYear, cvc, billingContactId, agents, addedAt,
+        // The sites the owner already let an agent fill this card on (main/vaultFill.ts).
+        fillSites: p?.fillSites ?? []
       });
     }
 
@@ -288,7 +290,51 @@ export function createVault(store: VaultStore) {
     return c;
   };
 
-  return { list, view, save, remove, importCsv, keyAllowed, counts };
+  // ─── Main only: what the fill code may read. Never over IPC. ────────────
+  /** What an agent may see of the items it may use: no password, two-step
+   *  key, card number or security code. Contacts are whole: an agent types them. */
+  function forAgent(agentId: string, kind?: VaultKind): Array<Record<string, unknown>> {
+    const out: Array<Record<string, unknown>> = [];
+    for (const ref of store.listRefs()) {
+      if (!ref.startsWith(ITEM_PREFIX)) continue;
+      const id = ref.slice(ITEM_PREFIX.length);
+      const v = readItem(id);
+      if (!v || (kind && v.kind !== kind) || !vaultAgentAllowed(v.agents, agentId)) continue;
+      if (v.kind === 'login') out.push({ kind: 'login', id, site: v.site, username: v.username, hasTwoStep: !!v.totpKey });
+      else if (v.kind === 'card') out.push({ kind: 'card', id, label: v.label, holder: v.holder, last4: v.number.slice(-4), expires: `${v.expMonth}/${v.expYear.slice(-2)}` });
+      else {
+        const { agents: _a, addedAt: _t, kind: _k, ...fields } = v;
+        out.push({ kind: 'contact', id, ...fields });
+      }
+    }
+    return out;
+  }
+
+  /** A login with its secrets, only for an agent it is given to. */
+  function loginFor(id: string, agentId: string): { site: string; username: string; password: string; totpKey: string } | undefined {
+    const v = readItem(id);
+    if (!v || v.kind !== 'login' || !vaultAgentAllowed(v.agents, agentId)) return undefined;
+    return { site: v.site, username: v.username, password: v.password, totpKey: v.totpKey };
+  }
+
+  /** A card with its secrets and billing contact, only for an agent it is given to. */
+  function cardFor(id: string, agentId: string) {
+    const v = readItem(id);
+    if (!v || v.kind !== 'card' || !vaultAgentAllowed(v.agents, agentId)) return undefined;
+    const b = v.billingContactId ? readItem(v.billingContactId) : undefined;
+    return { ...v, fillSites: v.fillSites ?? [], billing: b?.kind === 'contact' ? b : undefined };
+  }
+
+  /** Remember that the owner let this card be filled on `origin`. */
+  function approveCardSite(id: string, origin: string): boolean {
+    const v = readItem(id);
+    if (!v || v.kind !== 'card') return false;
+    const sites = new Set(v.fillSites ?? []);
+    sites.add(origin);
+    return writeItem(id, { ...v, fillSites: [...sites] }).ok;
+  }
+
+  return { list, view, save, remove, importCsv, keyAllowed, counts, forAgent, loginFor, cardFor, approveCardSite };
 }
 
 export type Vault = ReturnType<typeof createVault>;

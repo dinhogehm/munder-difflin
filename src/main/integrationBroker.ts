@@ -84,6 +84,10 @@ export interface IntegrationBrokerDeps {
    * routes are 404.
    */
   secrets?: (workerId: string, route: 'list' | 'read', body: unknown) => { status: number; body: unknown } | Promise<{ status: number; body: unknown }>;
+  /** The vault's agent routes (`POST /vault/<action>`, main/vaultFill.ts):
+   *  the agent's browser, its items without secrets, and fills done by the
+   *  app. An answer never holds a secret. */
+  vault?: (workerId: string, action: string, body: unknown) => Promise<{ status: number; body: unknown }>;
   /**
    * 0.5.9 (limits-bar): each engine's usage limits, for `md-limits`
    * (shared/mdLimitsScript.ts). `GET /limits` answers this object as JSON:
@@ -270,6 +274,14 @@ export class IntegrationBroker {
       void this.secretsRequest(req, res, cap.workerId, route);
       return;
     }
+    // 2a''') The vault: POST /vault/<action>. Who is asking is the token.
+    const vaultRoute = /^\/vault\/([a-z-]{2,20})\/?(?:\?[^#]*)?$/.exec(rawUrl);
+    if (vaultRoute) {
+      if (!this.deps.vault) return IntegrationBroker.sendError(res, 404, 'not_found', 'the vault is not available');
+      if ((req.method ?? 'GET').toUpperCase() !== 'POST') return IntegrationBroker.sendError(res, 405, 'method_not_allowed', 'POST /vault/<action> with a JSON body');
+      void this.vaultRequest(req, res, cap.workerId, vaultRoute[1]);
+      return;
+    }
     // 2a'') 0.5.9: the engines' usage limits (md-limits), and 0.5.8 (hire-defaults-058) the engines and their
     // models (md-models). Read only; any valid token.
     const readRoute = /^\/(limits|models)\/?(?:\?[^#]*)?$/.exec(rawUrl);
@@ -381,6 +393,26 @@ export class IntegrationBroker {
       res.end(JSON.stringify(r.body));
     } catch {
       IntegrationBroker.sendError(res, 500, 'secrets_failed', 'the key could not be read');
+    }
+  }
+
+  private async vaultRequest(req: IncomingMessage, res: ServerResponse, workerId: string, action: string): Promise<void> {
+    let body: unknown = {};
+    try {
+      const raw = await readBodyCapped(req, MAX_SECRETS_BODY_BYTES);
+      const text = raw.toString('utf8').trim();
+      body = text ? JSON.parse(text) : {};
+    } catch (e) {
+      if ((e as Error).message === 'too_large') return IntegrationBroker.sendError(res, 413, 'payload_too_large', 'request body too large');
+      return IntegrationBroker.sendError(res, 400, 'bad_request', 'the body must be JSON');
+    }
+    try {
+      const r = await this.deps.vault!(workerId, action, body);
+      if (res.headersSent) return;
+      res.writeHead(r.status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(r.body));
+    } catch {
+      IntegrationBroker.sendError(res, 500, 'vault_failed', 'the vault could not answer');
     }
   }
 

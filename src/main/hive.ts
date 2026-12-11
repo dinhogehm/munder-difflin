@@ -1915,7 +1915,7 @@ export class HiveManager {
         this.appendLog({ kind: 'hook-transport', agentId: meta.id, path: 'command', reason: transport.reason });
       }
       const settingsPath = join(dir, 'settings.json');
-      const settings = this.hookSettings(shim, meta.cwd, opts.mcpDefaults, opts.theme, this.sandboxWritableDirs(meta, dir, root, opts.extraWritableDirs ?? []), opts.outputStyle, httpHook, opts.customMcp, opts.skillsOff, opts.sandbox !== false);
+      const settings = this.hookSettings(shim, meta.cwd, opts.mcpDefaults, opts.theme, this.sandboxWritableDirs(meta, dir, root, opts.extraWritableDirs ?? []), opts.outputStyle, httpHook, opts.customMcp, opts.skillsOff, opts.sandbox !== false, dir);
       this.writeJson(settingsPath, settings);
       args.push('--settings', settingsPath);
       // Claude Code starts no MCP server named in a --settings file (F10, read from a running session's own list);
@@ -2297,7 +2297,7 @@ export class HiveManager {
     return Array.from(new Set(out));
   }
 
-  private hookSettings(shim: string, cwd: string, cfg: McpDefaultsMap, theme?: 'light' | 'dark', writableDirs: string[] = [], outputStyle?: string, httpHook?: Record<string, unknown>, customMcp?: AgentCustomMcpServer[], skillsOff?: string[], sandbox = true): unknown {
+  private hookSettings(shim: string, cwd: string, cfg: McpDefaultsMap, theme?: 'light' | 'dark', writableDirs: string[] = [], outputStyle?: string, httpHook?: Record<string, unknown>, customMcp?: AgentCustomMcpServer[], skillsOff?: string[], sandbox = true, agentDir?: string): unknown {
     // Bundled node, NOT bare `node` — see nodeLauncherPath(). Claude runs each of
     // these through `sh -c` with a stripped PATH, where `node` is often absent.
     //
@@ -2317,7 +2317,7 @@ export class HiveManager {
       ...(matcher ? { matcher } : {}),
       hooks: [httpHook && !commandOnly ? httpHook : { type: 'command', command: cmd }]
     });
-    const mcpServers = this.buildDefaultMcpServers(cwd, cfg, customMcp);
+    const mcpServers = this.buildDefaultMcpServers(cwd, cfg, customMcp, agentDir);
     const hookHost = httpHookHost(httpHook);
     // 0.5.6: skills a person turned off for THIS agent (shared/agentSkills.ts).
     // Deny rules hold in every permission mode and add to the person's own
@@ -2409,7 +2409,8 @@ export class HiveManager {
   private buildDefaultMcpServers(
     cwd: string,
     cfg: McpDefaultsMap,
-    custom?: AgentCustomMcpServer[]
+    custom?: AgentCustomMcpServer[],
+    agentDir?: string
   ): Record<string, McpServerConfig | { command: string; args: string[]; env?: Record<string, string> }> {
     const out: Record<string, McpServerConfig | { command: string; args: string[]; env?: Record<string, string> }> = {};
     for (const e of MCP_CATALOG) {
@@ -2423,6 +2424,13 @@ export class HiveManager {
       // A local server gets its command, with `<cwd>` (filesystem/git) set to
       // the agent cwd so it stays workspace-scoped; a hosted app gets its
       // address. Neither gets `env`: see mcpServerConfig.
+      if (e.id === 'browser-vault') {
+        // Bundled node and script; the agent folder so it finds its broker handle.
+        let script: string;
+        try { script = officePaths().bundled('md-browser.cjs'); } catch { continue; }
+        out[`munder-${e.id}`] = { command: this.nodeCommand(), args: [script], ...(agentDir ? { env: { MD_AGENT_DIR: agentDir } } : {}) };
+        continue;
+      }
       out[`munder-${e.id}`] = mcpServerConfig(e, cwd);
     }
     // 0.5.6, the agent file: this agent's own servers from outside the catalog.

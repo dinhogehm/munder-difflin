@@ -404,7 +404,8 @@ export function VaultScreen() {
           <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.55, color: 'var(--cth-ink-500)', maxWidth: 720 }}>
             Cada item vale para os agentes que você escolher. Tudo fica criptografado no chaveiro deste computador, e senhas,
             números de cartão e chaves nunca são mostrados de novo. As chaves de API chegam aos agentes como variáveis de ambiente.
-            Logins, cartões e contatos ficam guardados aqui; o preenchimento pelos agentes chega na próxima versão.
+            Com o app “Navegador com cofre” ligado, o app preenche logins, códigos de duas etapas e cartões na página para o agente,
+            sem ele ver os valores; cartão só com a sua permissão em cada site.
           </p>
         </div>
         <div ref={menu ? menuRef : undefined} style={{ position: 'relative', flexShrink: 0 }}>
