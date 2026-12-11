@@ -2002,7 +2002,8 @@
         "github": "GitHub",
         "prefix": "Header with a prefix",
         "query": "Query parameter",
-        "basic": "HTTP basic"
+        "basic": "HTTP basic",
+        "client-token": "Client ID and secret (OAuth token)"
       },
       "header": "Header name",
       "secretKeep": "A key is saved. Leave blank to keep it, or paste a new one to replace it.",
@@ -2028,7 +2029,8 @@
         "prefix": "Sends a word and then your key under a header you name. Pick this when the docs show Token, ApiKey or SSWS in front of it.",
         "query": "Sends your key as a query parameter on every URL. Common on weather, news and maps APIs.",
         "basic": "Sends a user and your key as HTTP basic. Atlassian, Twilio and Mailgun take an email and a token this way.",
-        "github": "Sends Authorization: Bearer and your token, with the two headers the GitHub REST API expects."
+        "github": "Sends Authorization: Bearer and your token, with the two headers the GitHub REST API expects.",
+        "client-token": "Exchanges the Client ID and client secret for an access token at the service's own token address and sends Authorization: Bearer with that token. The app renews the token before it expires; the secret is never sent on calls. When a call asks for no specific format, it also sends Accept: application/json."
       },
       "headerHint": "The header name from your provider's docs. Letters, digits and hyphens.",
       "prefix": "Prefix word",
@@ -2048,6 +2050,15 @@
       "errPrefix": "The prefix is one word of letters, digits or hyphens.",
       "errParam": "The parameter name may hold letters, digits, dots, underscores and hyphens only.",
       "errUser": "Give the user for the pair, without a colon.",
+      "clientId": "Client ID",
+      "clientIdHint": "The client_id the service showed with the secret. It is not a secret and is saved with the connection.",
+      "clientSecret": "Client secret",
+      "clientTokenExplain": "The app exchanges the Client ID and client secret for a token and renews it on its own.",
+      "tokenPath": "Token path",
+      "tokenPathHint": "Where the token is requested, on the same address as the base URL, for example oauth/token.",
+      "errClientId": "Give the Client ID: up to 64 letters, digits, dots, underscores or hyphens.",
+      "errTokenPath": "The token path must be a plain path on the same address as the base URL, with no \"..\" and no other domain.",
+      "errPlaceholderHost": "Replace your-domain in the base URL with your account's subdomain before testing or saving.",
       "errDuplicate": "A connection already uses that id. Change the label."
     },
     "limits": {

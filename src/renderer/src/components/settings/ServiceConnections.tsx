@@ -36,7 +36,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { API_AUTH_MODES, apiAuthPreview, validateApiAuth, type ApiAuth, type ApiAuthMode } from './apiAuthForm';
-import { apiAuthOf, authTypeNeedsSecret as needsSecret, resolveTemplate, testVerdict } from '@shared/integrations';
+import { apiAuthOf, authTypeNeedsSecret as needsSecret, clientTokenUrl, DEFAULT_TOKEN_PATH, hasPlaceholderHost, resolveTemplate, testVerdict } from '@shared/integrations';
 import { integrationsClient, slugify, type IntegrationAuthType, type IntegrationKind, type IntegrationRecord, type IntegrationRecordView, type IntegrationTemplate, type TestResult } from '@/integrations/registryClient';
 import { PixelButton } from '../PixelButton';
 import { classicCodeBox, classicInput as inputStyle, classicLabel, classicMonoInput as monoInputStyle } from './classicBits';
@@ -47,6 +47,8 @@ import { useSettingsDraft } from './SettingsFrame';
 interface Draft {
   isNew: boolean; id: string; label: string; kind: IntegrationKind; baseUrl: string; authType: IntegrationAuthType;
   authHeader: string; authPrefix: string; authQuery: string; authUser: string;
+  /** 'client-token' only: the token endpoint path on the baseUrl origin. */
+  tokenPath: string;
   templateId?: string; probePath: string; enabled: boolean; hasSecret: boolean; createdAt: number; secret: string;
 }
 
@@ -132,12 +134,12 @@ export function useConnectionDraft({ record, template, templates, records, onSav
   const fromTemplate = (tpl: IntegrationTemplate): Draft => ({
     isNew: true, id: freeId(tpl.idSuggestion || tpl.label), label: isGitTemplate(tpl) ? t('pro.conn.kind.git') : blankCustom(tpl) ? t('integrations.screen.addSheet.customApi') : tpl.label, kind: tpl.kind,
     baseUrl: isGitTemplate(tpl) ? GIT_HOST_START : tpl.baseUrl,
-    authType: tpl.authType, authHeader: tpl.authHeader ?? '', authPrefix: tpl.authPrefix ?? '', authQuery: tpl.authQuery ?? '', authUser: tpl.authUser ?? '',
+    authType: tpl.authType, authHeader: tpl.authHeader ?? '', authPrefix: tpl.authPrefix ?? '', authQuery: tpl.authQuery ?? '', authUser: tpl.authUser ?? '', tokenPath: tpl.tokenPath ?? '',
     templateId: tpl.idSuggestion, probePath: tpl.probePath ?? '', enabled: true, hasSecret: false, createdAt: Date.now(), secret: ''
   });
   const fromRecord = (r: IntegrationRecordView): Draft => ({
     isNew: false, id: r.id, label: r.label, kind: r.kind, baseUrl: r.baseUrl, authType: r.authType,
-    authHeader: r.authHeader ?? '', authPrefix: r.authPrefix ?? '', authQuery: r.authQuery ?? '', authUser: r.authUser ?? '',
+    authHeader: r.authHeader ?? '', authPrefix: r.authPrefix ?? '', authQuery: r.authQuery ?? '', authUser: r.authUser ?? '', tokenPath: r.tokenPath ?? '',
     templateId: r.templateId, probePath: r.probePath ?? '', enabled: r.enabled, hasSecret: r.hasSecret, createdAt: r.createdAt, secret: ''
   });
   const [start] = useState<Draft | null>(() => (record ? fromRecord(record) : template ? fromTemplate(template) : null));
@@ -165,6 +167,10 @@ export function useConnectionDraft({ record, template, templates, records, onSav
     if (bad === 'prefix') return t('pro.conn.errPrefix');
     if (bad === 'param') return t('pro.conn.errParam');
     if (bad === 'user') return t('pro.conn.errUser');
+    if (bad === 'clientId') return t('pro.conn.errClientId');
+    // The client secret never goes to the preset's placeholder host: the subdomain must be filled in first.
+    if (d.authType === 'client-token' && hasPlaceholderHost(d.baseUrl)) return t('pro.conn.errPlaceholderHost');
+    if (d.authType === 'client-token' && !clientTokenUrl(d.baseUrl.trim(), d.tokenPath.trim() || DEFAULT_TOKEN_PATH)) return t('pro.conn.errTokenPath');
     if (d.isNew && (records ?? []).some((r) => r.id === idOf(d))) return t('pro.conn.errDuplicate');
     return null;
   };
@@ -179,7 +185,8 @@ export function useConnectionDraft({ record, template, templates, records, onSav
       authHeader: at === 'header' || at === 'prefix' ? d.authHeader.trim() : undefined,
       authPrefix: at === 'prefix' ? d.authPrefix.trim() : undefined,
       authQuery: at === 'query' ? d.authQuery.trim() : undefined,
-      authUser: at === 'basic' ? d.authUser.trim() : undefined,
+      authUser: at === 'basic' || at === 'client-token' ? d.authUser.trim() : undefined,
+      tokenPath: at === 'client-token' ? d.tokenPath.trim() || DEFAULT_TOKEN_PATH : undefined,
       secretRef: needsSecret(at) ? `int:${id}` : undefined,
       templateId: d.templateId,
       probePath: d.probePath.trim() || undefined,
@@ -283,9 +290,15 @@ export function ConnectionSetup({ c }: { c: ConnectionDraft }) {
       <input aria-label={git ? t('office.conn.git.host.label') : t('pro.conn.baseUrl')} value={draft.baseUrl} readOnly={draft.kind !== 'custom-rest'} placeholder="https://api.example.com" onChange={(e) => patch({ baseUrl: e.target.value })} style={{ ...monoInputStyle, maxWidth: 520, opacity: draft.kind !== 'custom-rest' ? 0.7 : 1 }} />
     </Field>
   );
+  const clientToken = draft.authType === 'client-token';
   const userField = draft.authType === 'basic' ? (
     <Field label={git ? t('office.conn.git.user.label') : t('pro.conn.user')} hint={git ? t('office.conn.git.user.help') : t('pro.conn.userHint')}>
       <input aria-label={git ? t('office.conn.git.user.label') : t('pro.conn.user')} value={draft.authUser} placeholder="you@example.com" onChange={(e) => patch({ authUser: e.target.value })} style={{ ...monoInputStyle, maxWidth: 320 }} />
+    </Field>
+  ) : clientToken ? (
+    // The client id sits where Basic's user does: it is not a secret, so it is saved with the record.
+    <Field label={t('pro.conn.clientId')} hint={t('pro.conn.clientIdHint')}>
+      <input aria-label={t('pro.conn.clientId')} value={draft.authUser} placeholder="1" spellCheck={false} onChange={(e) => patch({ authUser: e.target.value })} style={{ ...monoInputStyle, maxWidth: 320 }} />
     </Field>
   ) : null;
   /* The shape, never the value: apiAuthPreview takes no secret at all. */
@@ -295,11 +308,13 @@ export function ConnectionSetup({ c }: { c: ConnectionDraft }) {
     </Field>
   );
   const ownWord = keepsTokenWord(draft.templateId);
-  const tokenWord = ownWord && tpl?.secretLabel ? tpl.secretLabel : t('integrations.hub.use.token');
+  const tokenWord = clientToken ? t('pro.conn.clientSecret') : ownWord && tpl?.secretLabel ? tpl.secretLabel : t('integrations.hub.use.token');
   const tokenHint = [
     !draft.isNew && draft.hasSecret ? t('pro.conn.secretKeep') : '',
     t('integrations.hub.use.tokenSave'),
-    ownWord ? tpl?.secretHelp : ''
+    clientToken ? t('pro.conn.clientTokenExplain') : '',
+    // Where to get the client id/secret (and which subdomain to fill in) belongs next to the secret.
+    ownWord || clientToken ? tpl?.secretHelp : ''
   ].filter(Boolean).join(' ');
   const actions = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -361,7 +376,7 @@ export function ConnectionSetup({ c }: { c: ConnectionDraft }) {
           <details data-connection-more>
             <summary style={{ fontSize: 13, color: 'var(--cth-ink-900)', cursor: 'pointer' }}>{t('integrations.hub.use.moreFields')}</summary>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 10 }}>
-              {!keepsTokenWord(draft.templateId) && tpl?.secretHelp && <span style={quietLine}>{blankCustom(tpl) ? t('integrations.hub.use.customHelp') : tpl.secretHelp}</span>}
+              {!keepsTokenWord(draft.templateId) && !clientToken && tpl?.secretHelp && <span style={quietLine}>{blankCustom(tpl) ? t('integrations.hub.use.customHelp') : tpl.secretHelp}</span>}
               {labelField}
               {!needs.baseUrl && urlField}
               {/* Every connection's auth is a choice, a preset's included; the
@@ -387,6 +402,11 @@ export function ConnectionSetup({ c }: { c: ConnectionDraft }) {
                 </Field>
               )}
               {!needs.user && userField}
+              {clientToken && (
+                <Field label={t('pro.conn.tokenPath')} hint={t('pro.conn.tokenPathHint')}>
+                  <input aria-label={t('pro.conn.tokenPath')} value={draft.tokenPath} placeholder={DEFAULT_TOKEN_PATH} spellCheck={false} onChange={(e) => patch({ tokenPath: e.target.value })} style={{ ...monoInputStyle, maxWidth: 320 }} />
+                </Field>
+              )}
               {draft.kind === 'custom-rest' && (
                 <Field label={t('pro.conn.probe')} hint={t('pro.conn.probeHint')}>
                   <input aria-label={t('pro.conn.probe')} value={draft.probePath} placeholder={tpl?.probePath ?? 'me'} onChange={(e) => patch({ probePath: e.target.value })} style={{ ...monoInputStyle, maxWidth: 320 }} />

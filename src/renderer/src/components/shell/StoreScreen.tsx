@@ -9,21 +9,56 @@ import { useTranslation } from 'react-i18next';
 import { AGENT_TEMPLATES, TEMPLATE_CATEGORY_LABEL, templateManifest, type AgentTemplate, type TemplateCategory } from '@shared/agentTemplates';
 import type { LibraryItem } from '../../../../preload';
 import { IntegrationsScreen } from '../integrations/IntegrationsScreen';
+import type { HubTab } from '../integrations/integrationsHub';
 import { SkillsTab } from '../SkillsTab';
 import { SpritePortrait } from '../SpritePortrait';
 import { useStore } from '@/store/store';
 import type { HarnessConfig } from '@/store/config';
 import { LIST_COLUMN_STYLE, NavItem, ShellIcon, statusColor, type StoreSection } from './NuriaShell';
 
-export function StoreNav({ section, onSection }: { section: StoreSection; onSection: (s: StoreSection) => void }) {
+/** What the side menu asks the Apps screen for: a part, and a count that makes each ask new. */
+export type HubAsk = { tab: HubTab; n: number };
+
+const HUB_TABS: readonly HubTab[] = ['apps', 'providers', 'keys'];
+
+/** A part of Apps, one step in under it. */
+function SubNavItem({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      data-store-subnav
+      style={{
+        width: '100%', height: 30, display: 'flex', alignItems: 'center', padding: '0 10px 0 36px',
+        border: 'none', cursor: 'pointer', borderRadius: 'var(--cth-radius-md)', textAlign: 'left',
+        background: active ? 'var(--cth-cream-200)' : 'transparent',
+        boxShadow: active ? 'inset 0 0 0 1px var(--cth-ink-100)' : 'none',
+        fontFamily: 'var(--cth-font-ui)', fontSize: 13, color: active ? 'var(--cth-ink-900)' : 'var(--cth-ink-700)',
+        overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis'
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
+export function StoreNav({ section, onSection, hub, onHub }: {
+  section: StoreSection; onSection: (s: StoreSection) => void;
+  /** The part of Apps on show, and the ask for another. */
+  hub: HubTab; onHub: (tab: HubTab) => void;
+}) {
   const { t } = useTranslation();
+  const openHub = (tab: HubTab) => { onSection('apps'); onHub(tab); };
   return (
     <aside style={LIST_COLUMN_STYLE}>
       <div style={{ padding: '16px 14px 10px', fontFamily: 'var(--cth-font-ui)', fontSize: 15, fontWeight: 600, color: 'var(--cth-ink-900)' }}>
         {t('shell.store', 'Loja')}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '0 8px' }}>
-        <NavItem active={section === 'apps'} icon={ShellIcon.apps(16)} label={t('shell.apps', 'Apps')} onClick={() => onSection('apps')} />
+        <NavItem active={false} icon={ShellIcon.apps(16)} label={t('shell.apps', 'Apps')} onClick={() => openHub('apps')} />
+        {HUB_TABS.map((tab) => (
+          <SubNavItem key={tab} active={section === 'apps' && hub === tab} label={t(`integrations.hub.tab.${tab}`)} onClick={() => openHub(tab)} />
+        ))}
         <NavItem active={section === 'agents'} icon={ShellIcon.bot(16)} label={t('shell.agents', 'Agentes')} onClick={() => onSection('agents')} />
         <NavItem active={section === 'skills'} icon={ShellIcon.book(16)} label={t('shell.skills', 'Habilidades')} onClick={() => onSection('skills')} />
       </div>
@@ -247,7 +282,10 @@ function AgentsPage({ onOpenAgent }: { onOpenAgent: (id: string) => void }) {
   );
 }
 
-export function StoreScreen({ section, config, onOpenAgent }: { section: StoreSection; config: HarnessConfig | null | undefined; onOpenAgent: (id: string) => void }) {
+export function StoreScreen({ section, config, onOpenAgent, hubAsk, onHub }: {
+  section: StoreSection; config: HarnessConfig | null | undefined; onOpenAgent: (id: string) => void;
+  hubAsk: HubAsk | null; onHub: (tab: HubTab) => void;
+}) {
   const { t } = useTranslation();
   if (section === 'agents') return <AgentsPage onOpenAgent={onOpenAgent} />;
   if (section === 'skills') {
@@ -261,7 +299,7 @@ export function StoreScreen({ section, config, onOpenAgent }: { section: StoreSe
   }
   return (
     <Page title={t('shell.apps', 'Apps')} subtitle={t('shell.appsSubtitle', 'Conecte as ferramentas e os serviços com que seus agentes trabalham.')}>
-      <IntegrationsScreen config={config ?? null} />
+      <IntegrationsScreen config={config ?? null} hubAsk={hubAsk} onHub={onHub} />
     </Page>
   );
 }
