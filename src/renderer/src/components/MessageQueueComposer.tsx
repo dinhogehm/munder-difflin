@@ -236,9 +236,9 @@ export function MessageQueueComposer({ agent }: MessageQueueComposerProps) {
       {/* Header: label, count, status, clear-all */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{
-          fontFamily: 'var(--cth-font-display)',
-          fontSize: 9, lineHeight: '12px',
-          color: 'var(--cth-ink-700)'
+          fontFamily: 'var(--cth-font-ui)',
+          fontSize: 12, lineHeight: '16px', fontWeight: 500,
+          color: 'var(--cth-ink-500)'
         }}>{t('queueComposer.queue')}</span>
         {queue.length > 0 && (
           <span style={{

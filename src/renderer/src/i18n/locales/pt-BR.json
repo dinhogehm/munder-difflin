@@ -271,6 +271,12 @@
       "autoOn": "Autônomo: os agentes agem sem perguntar",
       "autoOff": "Perguntar antes: os agentes esperam sua aprovação para usar ferramentas",
       "autoDesc": "Vale para os agentes novos (o comando de cada agente ainda pode substituir isso).",
+      "sandboxOn": "Sandbox ligado: comandos de terminal só escrevem nas pastas do agente",
+      "sandboxOff": "Sandbox desligado: comandos de terminal podem escrever onde o seu usuário pode",
+      "sandboxOnDesc": "Um comando que escreve em outro lugar falha com \"Operation not permitted\". Só agentes Claude; vale na próxima vez que um agente iniciar.",
+      "sandboxOffDesc": "Com a autonomia ligada, um agente pode alterar ou apagar qualquer arquivo seu sem perguntar: documentos, chaves, outros projetos. Só agentes Claude; vale na próxima vez que um agente iniciar.",
+      "sandboxTurnOff": "desligar",
+      "sandboxTurnOn": "ligar",
       "lasting": "{{god}} pode adicionar agentes permanentes",
       "lastingOn": "{{god}} pode adicionar um agente que fica na equipe sem perguntar a você. Cada um gasta tokens que você não aprovou, e cada um aparece na sua caixa de entrada.",
       "lastingOff": "Só você. Um pedido de {{god}} fica esperando e é executado se você ativar isto.",
@@ -939,7 +945,7 @@
     "homeHoldsWorkspace": "{{path}} já tem um espaço de trabalho. Continue para abri-lo como está ou escolha outra pasta.",
     "homeIsFile": "{{path}} é um arquivo, não uma pasta. Escolha outra pasta.",
     "titles": {
-      "persona": "BOAS-VINDAS AO MUNDER DIFFLIN",
+      "persona": "BOAS-VINDAS AO NURIA AGENTS",
       "welcome": "CONHEÇA SEU ESCRITÓRIO",
       "home": "PASSO 1 DE 4 · PASTA BASE DO HARNESS",
       "homePlain": "PASSO 1 DE 4 · UMA CASA PARA O APP",
@@ -1820,7 +1826,7 @@
     "sendingOneByOne": "enviando para {{name}} uma por uma…",
     "pausedTitle": "A entrega automática está pausada para o andar inteiro. Retome na Central de comando ou use \"enviar agora\" em uma mensagem abaixo.",
     "dropToAttach": "SOLTE PARA ANEXAR",
-    "queue": "FILA",
+    "queue": "Fila",
     "closePicker": "fechar seletor",
     "recoverPrompt": "recuperar prompt",
     "clearAllTitle": "Limpar todas as mensagens da fila",
@@ -2437,5 +2443,27 @@
   "usageNotice": {
     "telemetryOff": "Ele foi parado porque a contagem de tokens dele está desligada. Remova CLAUDE_CODE_ENABLE_TELEMETRY e qualquer configuração OTEL_ do bloco env de ~/.claude/settings.json e do comando que o inicia, e inicie de novo. Se a sua organização gerencia suas configurações do Claude Code, fale com o administrador.",
     "engineNotCounted": "No plano gratuito este motor ainda não pode iniciar, porque o app não consegue contar os tokens dele. Claude, Codex, Antigravity, Grok, Qwen e Crush funcionam, e o Pro ou o Max libera todos os motores."
+  },
+  "shell": {
+    "agents": "Agentes",
+    "store": "Loja",
+    "settings": "Configurações",
+    "search": "Buscar",
+    "all": "Todos",
+    "active": "Ativos",
+    "noMatch": "Nenhum agente encontrado.",
+    "orchestrator": "Orquestrador",
+    "apps": "Apps",
+    "skills": "Habilidades",
+    "agentsSubtitle": "Sua equipe. Cada agente tem instruções, pasta e habilidades próprias.",
+    "newAgent": "Novo agente",
+    "skillsSubtitle": "Instruções que ensinam a um agente uma tarefa ou uma ferramenta.",
+    "appsSubtitle": "Conecte as ferramentas e os serviços com que seus agentes trabalham.",
+    "add": "Adicionar",
+    "adding": "Adicionando…",
+    "added": "Adicionado",
+    "library": "Biblioteca",
+    "yourTeam": "Sua equipe",
+    "yourSkills": "Suas habilidades"
   }
 }

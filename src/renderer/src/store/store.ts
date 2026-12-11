@@ -827,12 +827,10 @@ const initialSidebarTab: SidebarTab = (() => {
  *  not come back, and restoring a stale one lands us straight in the dangling
  *  reference `refocusAfterRemoval` exists to prevent. The preference is "I work
  *  in focus mode", so on load we resolve it against whoever is selected now. */
-const initialPrefersFocusMode = (() => {
-  try {
-    return window.localStorage.getItem(LS_FOCUS_MODE) === '1';
-  } catch { /* noop */ }
-  return false;
-})();
+// Focus mode is the app's only view: there is no other layout to prefer, so
+// the preference is always on. LS_FOCUS_MODE is still written for an older
+// build opened on the same data.
+const initialPrefersFocusMode = true;
 
 
 const initialAgents = loadPersistedAgents();
@@ -1375,12 +1373,12 @@ export const useStore = create<State>((set, get) => ({
     hireQueue: clearHireQueue(s.hireQueue)
   })),
   setFullscreen: (id) => {
-    // Entering focus mode makes it the default view; leaving it clears that.
-    // Only an explicit toggle writes the preference, so an agent closing under
-    // you never silently changes how the app opens next time. Every non-explicit
-    // mover goes through `refocusFullscreen` instead.
-    try { window.localStorage.setItem(LS_FOCUS_MODE, id ? '1' : '0'); } catch { /* noop */ }
-    set({ fullscreenAgentId: id, prefersFocusMode: !!id });
+    // Focus mode is the only view, so there is no leaving it: a null is ignored
+    // and an id only moves focus to that agent. With no agent to focus, App
+    // shows the booting / empty state until restoreFocusMode finds one.
+    if (!id) return;
+    try { window.localStorage.setItem(LS_FOCUS_MODE, '1'); } catch { /* noop */ }
+    set({ fullscreenAgentId: id, prefersFocusMode: true });
   },
   refocusFullscreen: (id) => set({ fullscreenAgentId: id }),
   restoreFocusMode: () =>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, lazy, Suspense, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore, selectedAgent } from '@/store/store';
 import { startMockLoop, stopMockLoop } from '@/store/mockEvents';
@@ -9,12 +9,10 @@ import { useResolvedGodName } from '@/hooks/useResolvedGodName';
 import { useGodNameSync } from '@/i18n/useGodNameSync';
 import { useDirectionSync } from '@/i18n/useDirection';
 import { useArabicTerminalSync } from '@/terminal/useArabicTerminalSync';
-import { MemoryPanel } from '@/components/MemoryPanel';
 import { AgentDetailPanel } from '@/components/AgentDetailPanel';
 import { CommandCenterPanel } from '@/components/CommandCenterPanel';
 import { AgentStrip } from '@/components/AgentStrip';
 import { AddAgentModal } from '@/components/AddAgentModal';
-import { MichaelBooting } from '@/components/MichaelBooting';
 import { OnboardingWizard } from '@/components/OnboardingWizard';
 import { markBootShellMounted, markReconciled, skipBootWait, useBootGate } from '@/store/bootGate';
 import { holdForRecords, releaseIfDoor } from '@/components/bootSplash';
@@ -36,7 +34,6 @@ import { INTEGRATIONS_EVENT } from '@/components/integrations/integrationsNav';
 import { PixelPanel } from '@/components/PixelPanel';
 import { PixelButton } from '@/components/PixelButton';
 import { Icon } from '@/components/Icon';
-import { SidebarSplitter } from '@/components/SidebarSplitter';
 import { acquireTerminal, answerTerminalProbe, notifyThemeChangeAll } from '@/components/terminalPool';
 import { markHiveOpen } from '@/components/crashReload';
 import { FullscreenTerminal } from '@/components/FullscreenTerminal';
@@ -48,12 +45,6 @@ import brandLogo from '@brand/logo.png?url';
 import { OWN_FRAME, windowBarRef } from '@/design/windowChrome';
 import { WindowMenuButton } from '@/components/WindowMenuButton';
 
-/* The office floor is the ONLY owner of the app's Pixi/WebGL context. Loaded
-   lazily so `scene/office` and pixi stay out of the first paint: the hive
-   picker and onboarding draw without it. */
-const OfficeFloor = lazy(async () => ({
-  default: (await import('@/scene/office/OfficeFloor')).OfficeFloor
-}));
 
 /** Restored agents come back marked with this action until their session
  *  answers (store.ts); the boot overlay counts them. */
@@ -117,16 +108,6 @@ function BootHold() {
   return <div style={{ width: '100vw', height: '100vh', background: 'var(--cth-cream-100)' }} />;
 }
 
-/** The focus mode toggle: the fullscreen terminal for the selected agent,
- *  else the orchestrator, else any live agent. */
-function toggleFocusMode(): void {
-  const st = useStore.getState();
-  if (st.fullscreenAgentId) { st.setFullscreen(null); return; }
-  const target = st.agents.find((x) => x.id === st.selectedId && x.ptyId)
-    ?? st.agents.find((x) => x.isGod && x.ptyId)
-    ?? st.agents.find((x) => x.ptyId);
-  if (target) st.setFullscreen(target.id);
-}
 
 const TOP_BUTTON: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -169,8 +150,6 @@ export function App() {
     // harness agents — the user's global Claude theme is never touched.
     void window.cth.updateConfig({ terminalTheme: next });
   };
-  const sidebarWidth = useStore(s => s.sidebarWidth);
-  const setSidebarWidth = useStore(s => s.setSidebarWidth);
   const ideOpen = useStore(s => s.ideOpen);
 
   const [config, setConfig] = useState<HarnessConfig | null>(null);
@@ -483,16 +462,6 @@ export function App() {
         >
           <GearGlyph />
         </button>
-        {/* Focus mode: the one keystroke way into the fullscreen terminal (Esc leaves it). */}
-        <button
-          className="cth-titlebar-nodrag cth-tip"
-          onClick={toggleFocusMode}
-          data-tip={fullscreenAgentId ? 'Exit focus mode (Esc)' : 'Focus mode'}
-          aria-label="Toggle focus mode"
-          style={TOP_BUTTON}
-        >
-          {fullscreenAgentId ? <CollapseGlyph /> : <ExpandGlyph />}
-        </button>
       </div>
 
       {/* Role-glyph symbol defs, injected once. Cross-file <use> does not
@@ -500,53 +469,16 @@ export function App() {
           renderer, so the sprite has to live in the document. */}
       <GlyphSprite />
 
-      {/* The office is a room: floor, splitter, detail panel, agent strip along
-          the bottom, and the strip is at the bottom because it mirrors the floor
-          above it. */}
+      {/* The workspace: the selected agent's panel takes the whole width, with
+          the agent strip along the bottom. There is no pixel-art floor. */}
       <div style={{
         flex: 1, minHeight: 0,
         display: 'flex',
         padding: 16,
         gap: 0
       }}>
-        <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative' }}>
-          <Suspense fallback={<div style={{ width: '100%', height: '100%', background: 'var(--cth-cream-50)' }} />}>
-            <OfficeFloor />
-          </Suspense>
-          <MemoryPanel />
-          {agentCount === 0 && godStatus === 'booting' && <MichaelBooting />}
-          {agentCount === 0 && godStatus !== 'booting' && (
-            <div style={{
-              position: 'absolute', inset: 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              pointerEvents: 'none'
-            }}>
-              <div style={{ pointerEvents: 'auto', width: 360 }}>
-                <PixelPanel variant="dialog" title="EMPTY FLOOR" noPadding>
-                  <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <p style={{ margin: 0, fontSize: 13, lineHeight: '20px' }}>
-                      No agents on the floor yet. Spawn one to see real claude output stream in here.
-                    </p>
-                    <PixelButton variant="primary" size="md" onClick={() => setAddAgentOpen(true)}>
-                      <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                        <Icon name="plus" /> add agent
-                      </span>
-                    </PixelButton>
-                  </div>
-                </PixelPanel>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <SidebarSplitter
-          width={sidebarWidth}
-          onChange={setSidebarWidth}
-          viewportWidth={vpWidth}
-        />
-
         <div style={{
-          width: sidebarWidth, flexShrink: 0,
+          flex: 1, minWidth: 0,
           minHeight: 0, display: 'flex', flexDirection: 'column'
         }}>
           {agent ? (
@@ -649,35 +581,7 @@ export function App() {
   );
 }
 
-/** Corner brackets pointing out — enter the fullscreen terminal. Clean
- *  strokes, not the 16x16 pixel set: at this size a pixel-grid glyph reads as
- *  a rendering artifact next to the OS window controls. */
-function ExpandGlyph() {
-  return (
-    <svg
-      width="16" height="16" viewBox="0 0 16 16" fill="none"
-      stroke="currentColor" strokeWidth={1.4}
-      strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" focusable="false"
-    >
-      <path d="M6.2 3H3v3.2M9.8 3H13v3.2M6.2 13H3V9.8M9.8 13H13V9.8" />
-    </svg>
-  );
-}
 
-/** The same brackets turned inward — leave fullscreen. */
-function CollapseGlyph() {
-  return (
-    <svg
-      width="16" height="16" viewBox="0 0 16 16" fill="none"
-      stroke="currentColor" strokeWidth={1.4}
-      strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" focusable="false"
-    >
-      <path d="M3 6.2h3.2V3M13 6.2H9.8V3M3 9.8h3.2V13M13 9.8H9.8V13" />
-    </svg>
-  );
-}
 
 /** A wrench. The previous glyph was a hub with eight radiating spokes, which at
  *  18px is indistinguishable from a sun — sitting immediately beside a theme

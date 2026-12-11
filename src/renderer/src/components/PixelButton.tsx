@@ -52,10 +52,11 @@ export function PixelButton({
     switch (variant) {
       case 'primary':
         return {
-          fill:    disabled ? 'var(--cth-cream-300)' : (hover ? 'var(--cth-ink-700)' : 'var(--cth-ink-900)'),
-          text:    disabled ? disabledText : 'var(--cth-cream-50)',
-          border:  'var(--cth-ink-900)',
-          shadow:  'var(--cth-ink-900)'
+          // The primary action is the accent fill with its own ink.
+          fill:    disabled ? 'var(--cth-cream-300)' : (hover ? 'var(--cth-accent-hover)' : 'var(--cth-accent)'),
+          text:    disabled ? disabledText : 'var(--cth-on-accent)',
+          border:  disabled ? 'var(--cth-ink-300)' : 'var(--cth-accent)',
+          shadow:  'var(--cth-ink-100)'
         };
       case 'secondary':
         return {
@@ -74,9 +75,9 @@ export function PixelButton({
       case 'destructive':
         return {
           fill:    disabled ? 'var(--cth-cream-300)' : (hover ? 'var(--cth-coral-light)' : 'var(--cth-coral)'),
-          text:    disabled ? disabledText : 'var(--cth-ink-900)',
-          border:  'var(--cth-ink-500)',
-          shadow:  'var(--cth-ink-300)'
+          text:    disabled ? disabledText : (hover ? 'var(--cth-ink-900)' : 'var(--cth-on-accent)'),
+          border:  'var(--cth-coral)',
+          shadow:  'var(--cth-ink-100)'
         };
     }
   });

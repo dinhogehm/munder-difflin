@@ -939,7 +939,7 @@
     "homeHoldsWorkspace": "{{path}} enthält bereits einen Arbeitsbereich. Mach weiter, um ihn so zu öffnen, wie er ist, oder wähle einen anderen Ordner.",
     "homeIsFile": "{{path}} ist eine Datei, kein Ordner. Wähle einen anderen Ordner.",
     "titles": {
-      "persona": "WILLKOMMEN BEI MUNDER DIFFLIN",
+      "persona": "WILLKOMMEN BEI NURIA AGENTS",
       "welcome": "LERN DEIN BÜRO KENNEN",
       "home": "SCHRITT 1 VON 4 · HARNESS-STAMMORDNER",
       "homePlain": "SCHRITT 1 VON 4 · EIN ZUHAUSE FÜR DIE APP",
@@ -2437,5 +2437,27 @@
   "usageNotice": {
     "telemetryOff": "Er wurde gestoppt, weil seine Token Zählung ausgeschaltet ist. Entferne CLAUDE_CODE_ENABLE_TELEMETRY und alle OTEL_ Einstellungen aus dem env Block von ~/.claude/settings.json und aus dem Befehl, der ihn startet, und starte ihn dann neu. Wenn deine Organisation deine Claude Code Einstellungen verwaltet, frag deine Administration.",
     "engineNotCounted": "Im kostenlosen Plan kann diese Engine noch nicht starten, weil die App ihre Tokens nicht zählen kann. Claude, Codex, Antigravity, Grok, Qwen und Crush funktionieren, und Pro oder Max schaltet jede Engine frei."
+  },
+  "shell": {
+    "agents": "Agenten",
+    "store": "Store",
+    "settings": "Einstellungen",
+    "search": "Suchen",
+    "all": "Alle",
+    "active": "Aktiv",
+    "noMatch": "Kein Agent gefunden.",
+    "orchestrator": "Orchestrator",
+    "apps": "Apps",
+    "skills": "Fähigkeiten",
+    "agentsSubtitle": "Dein Team. Jeder Agent hat eigene Anweisungen, einen eigenen Ordner und eigene Fähigkeiten.",
+    "newAgent": "Neuer Agent",
+    "skillsSubtitle": "Anweisungen, die einem Agenten eine Aufgabe oder ein Werkzeug beibringen.",
+    "appsSubtitle": "Verbinde die Werkzeuge und Dienste, mit denen deine Agenten arbeiten.",
+    "add": "Hinzufügen",
+    "adding": "Wird hinzugefügt…",
+    "added": "Hinzugefügt",
+    "library": "Bibliothek",
+    "yourTeam": "Dein Team",
+    "yourSkills": "Deine Fähigkeiten"
   }
 }

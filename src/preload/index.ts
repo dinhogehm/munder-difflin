@@ -25,6 +25,8 @@ import type { HookEvent } from '../shared/hookEvents';
 export type { HookEvent } from '../shared/hookEvents';
 import type { LocalSkill, CatalogSkill } from '../main/skills';
 export type { LocalSkill, CatalogSkill } from '../main/skills';
+import type { LibraryItem } from '../main/skillLibrary';
+export type { LibraryItem } from '../main/skillLibrary';
 import type {
   ContextRule, ContextTriggerConfig, TriggerHistoryEntry, WebhookTrigger
 } from '../shared/triggers';
@@ -1192,6 +1194,10 @@ const api = {
     { ok: true; path: string } | { ok: false; error: string; unsupported?: boolean; code?: string; detail?: Record<string, string | number> }
   > => ipcRenderer.invoke('skills:install', url, name),
   /** Delete an installed skill. Main refuses any path outside a skills root. */
+  /** The skill library that ships with the app (main/skillLibrary.ts). */
+  skillsLibrary: (): Promise<LibraryItem[]> => ipcRenderer.invoke('skills:library'),
+  skillsInstallLibrary: (id: string): Promise<{ ok: true; installed: number; skipped: number } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('skills:installLibrary', id),
   skillsUninstall: (path: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('skills:uninstall', path),
   /** Show a skill's folder in the OS file manager. */

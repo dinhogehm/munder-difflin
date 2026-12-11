@@ -165,14 +165,15 @@
   --cth-sky:   #22D3EE;       --cth-lemon: #FBBF24;
   --cth-lilac: #C084FC;       --cth-peach: #FB923C;
 
-  /* Accent "-light" fills double as chip/selection backgrounds — deep muted
-     versions so light text (ink-900) stays readable on top. */
-  --cth-coral-light: #450A0A;
-  --cth-mint-light:  #052E16;
-  --cth-sky-light:   #083344;
-  --cth-lemon-light: #451A03;
-  --cth-lilac-light: #3B0764;
-  --cth-peach-light: #431407;
+  /* The "-light" fills are chip, selection and callout backgrounds. In dark
+     they are the hue at about 14% over the ground: a tint, not a colour block,
+     so ordinary text reads on them. */
+  --cth-coral-light: #392626;
+  --cth-mint-light:  #213528;
+  --cth-sky-light:   #1B3236;
+  --cth-lemon-light: #392F1B;
+  --cth-lilac-light: #31273A;
+  --cth-peach-light: #39291F;
 
   /* Status — dark-tuned counterparts (same hue language) */
   --cth-status-idle:     #737373;
@@ -197,5 +198,5 @@
   --cth-accent: #3B82F6;
   --cth-accent-hover: #60A5FA;
   --cth-accent-text: #60A5FA;
-  --cth-accent-soft: #1E3A8A;
+  --cth-accent-soft: #1E2C47;
 }

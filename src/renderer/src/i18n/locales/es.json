@@ -939,7 +939,7 @@
     "homeHoldsWorkspace": "{{path}} ya contiene un espacio de trabajo. Continúa para abrirlo tal como está, o elige otra carpeta.",
     "homeIsFile": "{{path}} es un archivo, no una carpeta. Elige otra carpeta.",
     "titles": {
-      "persona": "TE DAMOS LA BIENVENIDA A MUNDER DIFFLIN",
+      "persona": "TE DAMOS LA BIENVENIDA A NURIA AGENTS",
       "welcome": "CONOCE TU OFICINA",
       "home": "PASO 1 DE 4 · CARPETA BASE DEL HARNESS",
       "homePlain": "PASO 1 DE 4 · UNA CASA PARA LA APP",
@@ -2437,5 +2437,27 @@
   "usageNotice": {
     "telemetryOff": "Se detuvo porque su conteo de tokens está desactivado. Quita CLAUDE_CODE_ENABLE_TELEMETRY y cualquier ajuste OTEL_ del bloque env de ~/.claude/settings.json y del comando que lo inicia, y vuelve a iniciarlo. Si tu organización gestiona tus ajustes de Claude Code, pregunta a tu administrador.",
     "engineNotCounted": "En el plan gratuito este motor todavía no puede iniciarse, porque la app no puede contar sus tokens. Claude, Codex, Antigravity, Grok, Qwen y Crush funcionan, y Pro o Max desbloquea todos los motores."
+  },
+  "shell": {
+    "agents": "Agentes",
+    "store": "Tienda",
+    "settings": "Ajustes",
+    "search": "Buscar",
+    "all": "Todos",
+    "active": "Activos",
+    "noMatch": "No se encontró ningún agente.",
+    "orchestrator": "Orquestador",
+    "apps": "Apps",
+    "skills": "Habilidades",
+    "agentsSubtitle": "Tu equipo. Cada agente tiene sus propias instrucciones, carpeta y habilidades.",
+    "newAgent": "Nuevo agente",
+    "skillsSubtitle": "Instrucciones que enseñan a un agente una tarea o una herramienta.",
+    "appsSubtitle": "Conecta las herramientas y los servicios con los que trabajan tus agentes.",
+    "add": "Añadir",
+    "adding": "Añadiendo…",
+    "added": "Añadido",
+    "library": "Biblioteca",
+    "yourTeam": "Tu equipo",
+    "yourSkills": "Tus habilidades"
   }
 }

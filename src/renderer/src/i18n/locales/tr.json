@@ -939,7 +939,7 @@
     "homeHoldsWorkspace": "{{path}} klasöründe zaten bir çalışma alanı var. Olduğu gibi açmak için devam edin veya başka bir klasör seçin.",
     "homeIsFile": "{{path}} bir klasör değil, bir dosya. Başka bir klasör seçin.",
     "titles": {
-      "persona": "MUNDER DIFFLIN'E HOŞ GELDİNİZ",
+      "persona": "NURIA AGENTS'E HOŞ GELDİNİZ",
       "welcome": "OFİSİNİZLE TANIŞIN",
       "home": "ADIM 1/4 · HARNESS ANA DİZİNİ",
       "homePlain": "ADIM 1/4 · UYGULAMANIN ANA KLASÖRÜ",
@@ -2437,5 +2437,27 @@
   "usageNotice": {
     "telemetryOff": "Token sayımı kapalı olduğu için durduruldu. ~/.claude/settings.json dosyasındaki env bloğundan ve onu başlatan komuttan CLAUDE_CODE_ENABLE_TELEMETRY ve tüm OTEL_ ayarlarını kaldır, sonra yeniden başlat. Claude Code ayarlarını kuruluşun yönetiyorsa yöneticine sor.",
     "engineNotCounted": "Ücretsiz planda bu motor henüz başlayamaz, çünkü uygulama tokenlarını sayamıyor. Claude, Codex, Antigravity, Grok, Qwen ve Crush çalışır; Pro veya Max tüm motorların kilidini açar."
+  },
+  "shell": {
+    "agents": "Ajanlar",
+    "store": "Mağaza",
+    "settings": "Ayarlar",
+    "search": "Ara",
+    "all": "Tümü",
+    "active": "Etkin",
+    "noMatch": "Ajan bulunamadı.",
+    "orchestrator": "Orkestratör",
+    "apps": "Uygulamalar",
+    "skills": "Beceriler",
+    "agentsSubtitle": "Ekibin. Her ajanın kendi talimatları, klasörü ve becerileri var.",
+    "newAgent": "Yeni ajan",
+    "skillsSubtitle": "Bir ajana bir görevi veya aracı öğreten talimatlar.",
+    "appsSubtitle": "Ajanlarının çalıştığı araçları ve hizmetleri bağla.",
+    "add": "Ekle",
+    "adding": "Ekleniyor…",
+    "added": "Eklendi",
+    "library": "Kitaplık",
+    "yourTeam": "Ekibin",
+    "yourSkills": "Becerilerin"
   }
 }
