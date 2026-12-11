@@ -170,7 +170,7 @@ export function GitTab({ cwd }: GitTabProps) {
               {branches.local.map(b => (
                 <span key={`l-${b}`} style={{
                   padding: '0 6px', fontSize: 12,
-                  background: b === branch ? 'var(--cth-lemon)' : 'var(--cth-cream-100)',
+                  background: b === branch ? 'var(--cth-accent-soft)' : 'var(--cth-cream-100)',
                   boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
                   color: 'var(--cth-ink-900)'
                 }}>{b}</span>

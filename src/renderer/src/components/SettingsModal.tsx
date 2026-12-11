@@ -802,7 +802,7 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                               {t('settings.general.telemetry')}
                             </span>
                             <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)' }}>
-                              {t('settings.general.telemetryDesc', 'A few anonymous events (app opened, agent spawned, feature used) that help improve Munder Difflin. Never prompts, code, file paths or agent output. The full list is in TELEMETRY.md.')}
+                              {t('settings.general.telemetryDesc', 'A few anonymous events (app opened, agent spawned, feature used) that help improve Nuria Agents. Never prompts, code, file paths or agent output. The full list is in TELEMETRY.md.')}
                             </span>
                           </div>
                           <PixelButton variant={telemetryOn ? 'primary' : 'secondary'} size="sm" onClick={toggleTelemetry}>
@@ -1268,7 +1268,7 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
         style={{
           width: activeSection === 'Integrations' ? 1120 : 840, maxWidth: '92vw', maxHeight: '88vh',
           display: 'flex', flexDirection: 'column',
-          filter: 'drop-shadow(4px 4px 0 rgba(26, 19, 32, 0.25))'
+          filter: 'drop-shadow(0 12px 32px rgba(0, 0, 0, 0.28))'
         }}
       >
         <PixelPanel variant="dialog" title={modalTitle} noPadding style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', maxHeight: '88vh' }}>

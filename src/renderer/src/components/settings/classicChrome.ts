@@ -94,7 +94,7 @@ export const settingsKit: SettingsChrome = {
     display: 'block', width: '100%', textAlign: 'left',
     padding: '10px 16px 8px 19px',
     border: 'none',
-    boxShadow: active ? 'inset 3px 0 0 var(--cth-lemon)' : 'none',
+    boxShadow: active ? 'inset 3px 0 0 var(--cth-accent)' : 'none',
     background: active ? 'var(--cth-ink-900)' : 'transparent',
     color: active ? 'var(--cth-cream-50)' : 'var(--cth-ink-700)',
     fontFamily: 'var(--cth-font-display)',

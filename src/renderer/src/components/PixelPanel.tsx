@@ -43,15 +43,15 @@ export function PixelPanel({
     boxShadow: borderByVariant[variant],
     padding: noPadding ? 0 : 'var(--cth-space-3)',
     position: 'relative',
+    // Rounded like every control; a dialog is one step rounder.
+    borderRadius: variant === 'dialog' ? 'var(--cth-radius-xl)' : 'var(--cth-radius-lg)',
     ...style
   };
 
-  // Active variant: paint accent over the middle border slot (3px ring at 1px inset)
+  // Active variant: one accent ring over the hairline. (It was a three-layer
+  // 5px frame, which belonged to the pixel look.)
   if (variant === 'active' && accent) {
-    baseStyle.boxShadow = `
-      inset 0 0 0 1px var(--cth-ink-100),
-      inset 0 0 0 3px var(--cth-${accent}),
-      inset 0 0 0 5px var(--cth-ink-900)`;
+    baseStyle.boxShadow = `inset 0 0 0 1px var(--cth-${accent}), 0 0 0 1px var(--cth-${accent})`;
   }
 
   return (

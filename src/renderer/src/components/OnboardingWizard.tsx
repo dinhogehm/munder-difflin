@@ -510,7 +510,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         {p.id === 'claude' && (
                           <span style={{
                             fontSize: 10, padding: '1px 5px', lineHeight: '16px',
-                            background: 'var(--cth-lemon)',
+                            background: 'var(--cth-accent-soft)',
                             boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
                             fontFamily: 'var(--cth-font-display)', flexShrink: 0
                           }}>{t('onboarding.orchestrator.recommended')}</span>
@@ -718,7 +718,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                 <ToggleRow
                   icon="info"
                   label={t('onboarding.permissions.shareStats', 'SHARE ANONYMOUS USAGE STATS')}
-                  desc={t('onboarding.permissions.shareStatsDesc', 'A few anonymous events (app opened, agent spawned, feature used) that help improve Munder Difflin. Never prompts, code, file paths or agent output. The full list is in TELEMETRY.md; change it any time in Settings.')}
+                  desc={t('onboarding.permissions.shareStatsDesc', 'A few anonymous events (app opened, agent spawned, feature used) that help improve Nuria Agents. Never prompts, code, file paths or agent output. The full list is in TELEMETRY.md; change it any time in Settings.')}
                   on={shareStats}
                   tint="var(--cth-lemon-light)"
                   edge="var(--cth-lemon)"

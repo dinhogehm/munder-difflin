@@ -4235,7 +4235,7 @@ function createWindow(opts: { floor?: boolean } = {}): BrowserWindow {
     minWidth: MIN_WIN.width,
     minHeight: MIN_WIN.height,
     title: officeTitle(),
-    backgroundColor: '#FFF8E7',
+    backgroundColor: '#F9FAFB',
     ...windowFrame(),
     show: false,
     webPreferences: {

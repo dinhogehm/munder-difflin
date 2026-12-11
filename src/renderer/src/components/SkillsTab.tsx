@@ -160,7 +160,7 @@ export function SkillsTab({ agentCwd }: { agentCwd?: string }) {
     padding: '4px 10px 3px', border: 'none', cursor: 'pointer',
     fontFamily: 'var(--cth-font-ui)', fontSize: 12,
     background: mode === m ? 'var(--cth-lemon-light)' : 'var(--cth-cream-200)',
-    boxShadow: `inset 0 0 0 1px ${mode === m ? 'var(--cth-lemon)' : 'var(--cth-ink-300)'}`,
+    boxShadow: `inset 0 0 0 1px ${mode === m ? 'var(--cth-accent)' : 'var(--cth-ink-300)'}`,
     color: 'var(--cth-ink-900)'
   });
 
