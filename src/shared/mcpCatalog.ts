@@ -472,6 +472,14 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     tier: 'write',
     defaultEnabled: false
   },
+  {
+    id: 'piperun',
+    label: 'PipeRun CRM',
+    description: "PipeRun's hosted server: the CRM's deals, pipelines, people, companies and activities. It can create and update them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://api.pipe.run/v1/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
   // Public: they answer without signing in and only read. Still off until chosen.
   {
     id: 'huggingface',

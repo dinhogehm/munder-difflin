@@ -5,6 +5,8 @@
  * blank keeps what is saved.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import i18n from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '@/store/store';
 import { SpritePortrait } from '../SpritePortrait';
 import { ShellIcon } from '../shell/NuriaShell';
@@ -13,10 +15,18 @@ import type { VaultItemView, VaultKind, VaultSaveInput, VaultSummary } from '@sh
 const FONT = 'var(--cth-font-ui)';
 type Filter = 'all' | VaultKind;
 
-const KIND_LABEL: Record<VaultKind, string> = { login: 'Logins', card: 'Cartões', contact: 'Contatos', apiKey: 'Chaves de API' };
-const NEW_LABEL: Record<VaultKind, string> = { login: 'Novo login', card: 'Novo cartão', contact: 'Novos dados de contato', apiKey: 'Nova chave de API' };
-const EDIT_LABEL: Record<VaultKind, string> = { login: 'Editar login', card: 'Editar cartão', contact: 'Editar dados de contato', apiKey: 'Editar chave de API' };
-const MENU_LABEL: Record<VaultKind, string> = { login: 'Login', card: 'Cartão', contact: 'Dados de contato', apiKey: 'Chave de API' };
+/** Every string here is in the `vault` part of the locale files. VaultScreen subscribes to the language
+ *  (useTranslation), and its children re-render with it, so they read strings with this. */
+const tr = (key: string, vars?: Record<string, unknown>): string => i18n.t(`vault.${key}`, vars) as string;
+
+/** ISO codes; the names come from the system, in the app's language. */
+const COUNTRY_CODES = ['BR', 'PT', 'US', 'AR', 'CL', 'CO', 'MX', 'UY', 'PY', 'PE', 'ES', 'GB', 'DE', 'FR', 'IT', 'CA', 'JP'];
+function countryNames(): string[] {
+  try {
+    const names = new Intl.DisplayNames([i18n.language], { type: 'region' });
+    return COUNTRY_CODES.map((c) => names.of(c) ?? c);
+  } catch { return COUNTRY_CODES; }
+}
 
 // ─── Icons (own drawings) ───────────────────────────────────────────────────
 const Svg = ({ size = 18, children }: { size?: number; children: ReactNode }) => (
@@ -78,10 +88,10 @@ function SecretInput({ value, onChange, saved, placeholder }: { value: string; o
     <span style={{ position: 'relative', display: 'block' }}>
       <input
         value={value} onChange={(e) => onChange(e.target.value)} type={show ? 'text' : 'password'} spellCheck={false} autoComplete="new-password"
-        placeholder={saved ? '•••••••• salvo — deixe em branco para manter' : placeholder}
+        placeholder={saved ? tr('savedBlank') : placeholder}
         style={{ ...inputStyle, paddingRight: 40 }}
       />
-      <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Ocultar' : 'Mostrar'}
+      <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? tr('hide') : tr('show')}
         style={{ position: 'absolute', right: 6, top: 5, width: 28, height: 28, border: 'none', background: 'transparent', color: 'var(--cth-ink-500)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
         {Icon.eye(17)}
       </button>
@@ -105,7 +115,7 @@ function Modal({ icon, title, onClose, children, footer, width = 520 }: { icon: 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '18px 20px 14px' }}>
           <span style={{ width: 36, height: 36, borderRadius: 'var(--cth-radius-md)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cth-cream-200)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)', color: 'var(--cth-ink-900)' }}>{icon}</span>
           <span style={{ flex: 1, fontSize: 16, fontWeight: 600, color: 'var(--cth-ink-900)' }}>{title}</span>
-          <button onClick={onClose} aria-label="Fechar" style={{ ...btn('quiet'), width: 32, padding: 0, justifyContent: 'center' }}>{Icon.close(18)}</button>
+          <button onClick={onClose} aria-label={tr('close')} style={{ ...btn('quiet'), width: 32, padding: 0, justifyContent: 'center' }}>{Icon.close(18)}</button>
         </div>
         <div className="cth-scroll-hidden" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 20px 18px' }}>{children}</div>
         {footer && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: '14px 20px', boxShadow: 'inset 0 1px 0 var(--cth-ink-100)' }}>{footer}</div>}
@@ -127,10 +137,10 @@ function AgentFaces({ agents, max = 3 }: { agents: AgentLite[]; max?: number }) 
 }
 
 function scopeLabel(scope: string[] | null, all: AgentLite[]): { text: string; faces: AgentLite[] } {
-  if (!scope) return { text: 'Todos os agentes', faces: all };
+  if (!scope) return { text: tr('allAgents'), faces: all };
   const picked = all.filter((a) => scope.includes(a.id));
   if (picked.length === 1) return { text: picked[0].name, faces: picked };
-  return { text: `${scope.length} agentes`, faces: picked };
+  return { text: tr('nAgents', { n: scope.length }), faces: picked };
 }
 
 /** "Every agent" or a pick of them. */
@@ -149,12 +159,12 @@ function AgentPicker({ value, onChange, agents }: { value: string[] | null; onCh
       </button>
       {open && (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 'calc(100% + 6px)', zIndex: 2, maxHeight: 260, overflowY: 'auto', padding: 6, borderRadius: 'var(--cth-radius-lg, 12px)', background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100), 0 12px 30px rgba(0,0,0,0.3)' }}>
-          <Check on={value === null} label="Todos os agentes" onClick={() => onChange(null)} />
-          {agents.length === 0 && <div style={{ padding: '8px 10px', fontSize: 13, color: 'var(--cth-ink-500)' }}>Nenhum agente ainda.</div>}
+          <Check on={value === null} label={tr('allAgents')} onClick={() => onChange(null)} />
+          {agents.length === 0 && <div style={{ padding: '8px 10px', fontSize: 13, color: 'var(--cth-ink-500)' }}>{tr('noAgents')}</div>}
           {agents.map((a) => (
             <Check key={a.id} on={value === null || value.includes(a.id)} label={a.name} face={<SpritePortrait character={a.character as never} size={22} />} onClick={() => toggle(a.id)} />
           ))}
-          <div style={{ padding: '6px 10px 2px', fontSize: 12, color: 'var(--cth-ink-500)' }}>Agentes criados depois só recebem este item se “Todos os agentes” estiver marcado.</div>
+          <div style={{ padding: '6px 10px 2px', fontSize: 12, color: 'var(--cth-ink-500)' }}>{tr('laterAgents')}</div>
         </div>
       )}
     </div>
@@ -180,7 +190,6 @@ const EMPTY: Record<VaultKind, Draft> = {
   apiKey: { name: '', value: '', notes: '' }
 };
 
-const COUNTRIES = ['Brasil', 'Portugal', 'Estados Unidos', 'Argentina', 'Chile', 'Colômbia', 'México', 'Uruguai', 'Paraguai', 'Peru', 'Espanha', 'Reino Unido', 'Alemanha', 'França', 'Itália', 'Canadá', 'Japão'];
 
 function ItemForm({ kind, editing, contacts, agents, onClose, onSaved }: {
   kind: VaultKind; editing: VaultItemView | null; contacts: VaultSummary[]; agents: AgentLite[];
@@ -222,74 +231,74 @@ function ItemForm({ kind, editing, contacts, agents, onClose, onSaved }: {
 
   const grid: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 };
   return (
-    <Modal icon={kindIcon(kind, 20)} title={editing ? EDIT_LABEL[kind] : NEW_LABEL[kind]} onClose={onClose}
+    <Modal icon={kindIcon(kind, 20)} title={tr(`${editing ? 'edit' : 'new'}.${kind}`)} onClose={onClose}
       footer={<>
         {error && <span role="alert" style={{ flex: 1, fontSize: 13, color: 'var(--cth-coral)' }}>{error}</span>}
-        <button onClick={onClose} style={btn('quiet')}>Cancelar</button>
-        <button onClick={() => void save()} disabled={busy} style={btn('primary', busy)}>{busy ? 'Salvando…' : 'Salvar'}</button>
+        <button onClick={onClose} style={btn('quiet')}>{tr('cancel')}</button>
+        <button onClick={() => void save()} disabled={busy} style={btn('primary', busy)}>{busy ? tr('saving') : tr('save')}</button>
       </>}>
       <div style={grid}>
         {kind === 'login' && <>
-          <Field label="Site"><TextInput value={d.site} onChange={set('site')} placeholder="example.com" autoFocus={!editing} /></Field>
-          <Field label="Usuário ou e-mail"><TextInput value={d.username} onChange={set('username')} placeholder="nome@example.com" /></Field>
-          <Field label="Senha"><SecretInput value={d.password} onChange={set('password')} saved={saved('hasPassword')} /></Field>
+          <Field label={tr('f.site')}><TextInput value={d.site} onChange={set('site')} placeholder="example.com" autoFocus={!editing} /></Field>
+          <Field label={tr('f.username')}><TextInput value={d.username} onChange={set('username')} placeholder={tr('f.usernameHint')} /></Field>
+          <Field label={tr('f.password')}><SecretInput value={d.password} onChange={set('password')} saved={saved('hasPassword')} /></Field>
           <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderRadius: 'var(--cth-radius-lg, 12px)', background: 'var(--cth-cream-200)' }}>
             <span style={{ width: 34, height: 34, borderRadius: 'var(--cth-radius-md)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)', color: 'var(--cth-ink-900)' }}>{Icon.shield(18)}</span>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cth-ink-900)' }}>Código de duas etapas</span>
-              <span style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>{saved('hasTotp') || d.totpKey ? 'Ativado. O app gera o código quando o agente precisar.' : 'Desativado. O agente pede o código a você.'}</span>
+              <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cth-ink-900)' }}>{tr('twoStep.title')}</span>
+              <span style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>{saved('hasTotp') || d.totpKey ? tr('twoStep.on') : tr('twoStep.off')}</span>
             </span>
-            <button type="button" onClick={() => setTwoStep((x) => !x)} style={btn('ghost')}>{twoStep ? 'Ocultar' : saved('hasTotp') ? 'Trocar' : 'Configurar'}</button>
+            <button type="button" onClick={() => setTwoStep((x) => !x)} style={btn('ghost')}>{twoStep ? tr('hide') : saved('hasTotp') ? tr('twoStep.change') : tr('twoStep.setUp')}</button>
           </div>
-          {twoStep && <Field label="Chave de configuração" hint="A chave que o site mostra ao ativar o app autenticador (ou o link otpauth:// do QR code).">
+          {twoStep && <Field label={tr('twoStep.key')} hint={tr('twoStep.keyHint')}>
             <SecretInput value={d.totpKey} onChange={set('totpKey')} saved={saved('hasTotp')} placeholder="JBSW Y3DP EHPK 3PXP" />
           </Field>}
-          <Field label="Notas"><textarea value={d.notes} onChange={(e) => set('notes')(e.target.value)} rows={3} style={{ ...inputStyle, height: 'auto', padding: 10, resize: 'vertical' }} /></Field>
+          <Field label={tr('f.notes')}><textarea value={d.notes} onChange={(e) => set('notes')(e.target.value)} rows={3} style={{ ...inputStyle, height: 'auto', padding: 10, resize: 'vertical' }} /></Field>
         </>}
 
         {kind === 'card' && <>
-          <Field label="Rótulo"><TextInput value={d.label} onChange={set('label')} placeholder="Cartão da empresa" autoFocus={!editing} /></Field>
-          <Field label="Nome no cartão"><TextInput value={d.holder} onChange={set('holder')} /></Field>
-          <Field label="Número do cartão">
+          <Field label={tr('f.label')}><TextInput value={d.label} onChange={set('label')} placeholder={tr('f.cardLabelHint')} autoFocus={!editing} /></Field>
+          <Field label={tr('f.holder')}><TextInput value={d.holder} onChange={set('holder')} /></Field>
+          <Field label={tr('f.number')}>
             <SecretInput value={d.number} onChange={(v) => set('number')(v.replace(/[^\d ]/g, ''))} saved={saved('hasNumber')} placeholder="1234 5678 9012 3456" />
           </Field>
-          <Field label="Validade" span={1}><TextInput value={d.exp} onChange={set('exp')} placeholder="MM/AA" inputMode="numeric" /></Field>
-          <Field label="Código de segurança" span={1}><SecretInput value={d.cvc} onChange={(v) => set('cvc')(v.replace(/\D/g, '').slice(0, 4))} saved={saved('hasCvc')} /></Field>
-          <Field label="Endereço de cobrança">
+          <Field label={tr('f.exp')} span={1}><TextInput value={d.exp} onChange={set('exp')} placeholder={tr('f.expHint')} inputMode="numeric" /></Field>
+          <Field label={tr('f.cvc')} span={1}><SecretInput value={d.cvc} onChange={(v) => set('cvc')(v.replace(/\D/g, '').slice(0, 4))} saved={saved('hasCvc')} /></Field>
+          <Field label={tr('f.billing')}>
             <select value={d.billingContactId} onChange={(e) => set('billingContactId')(e.target.value)} style={inputStyle}>
-              <option value="">Nenhum</option>
+              <option value="">{tr('none')}</option>
               {contacts.map((c) => <option key={c.id} value={c.id}>{c.title}{c.subtitle ? ` — ${c.subtitle}` : ''}</option>)}
             </select>
           </Field>
         </>}
 
         {kind === 'contact' && <>
-          <Field label="Rótulo" span={1}><TextInput value={d.label} onChange={set('label')} placeholder="Casa" autoFocus={!editing} /></Field>
-          <Field label="Nome completo" span={1}><TextInput value={d.fullName} onChange={set('fullName')} /></Field>
-          <Field label="Endereço"><TextInput value={d.address1} onChange={set('address1')} /></Field>
-          <Field label="Complemento"><TextInput value={d.address2} onChange={set('address2')} /></Field>
-          <Field label="Cidade" span={1}><TextInput value={d.city} onChange={set('city')} /></Field>
-          <Field label="Estado ou região" span={1}><TextInput value={d.region} onChange={set('region')} /></Field>
-          <Field label="CEP ou código postal" span={1}><TextInput value={d.postalCode} onChange={set('postalCode')} /></Field>
-          <Field label="País" span={1}>
+          <Field label={tr('f.label')} span={1}><TextInput value={d.label} onChange={set('label')} placeholder={tr('f.contactLabelHint')} autoFocus={!editing} /></Field>
+          <Field label={tr('f.fullName')} span={1}><TextInput value={d.fullName} onChange={set('fullName')} /></Field>
+          <Field label={tr('f.address1')}><TextInput value={d.address1} onChange={set('address1')} /></Field>
+          <Field label={tr('f.address2')}><TextInput value={d.address2} onChange={set('address2')} /></Field>
+          <Field label={tr('f.city')} span={1}><TextInput value={d.city} onChange={set('city')} /></Field>
+          <Field label={tr('f.region')} span={1}><TextInput value={d.region} onChange={set('region')} /></Field>
+          <Field label={tr('f.postal')} span={1}><TextInput value={d.postalCode} onChange={set('postalCode')} /></Field>
+          <Field label={tr('f.country')} span={1}>
             <select value={d.country} onChange={(e) => set('country')(e.target.value)} style={inputStyle}>
-              <option value="">Escolha um país</option>
-              {[...new Set([...(d.country && !COUNTRIES.includes(d.country) ? [d.country] : []), ...COUNTRIES])].map((c) => <option key={c} value={c}>{c}</option>)}
+              <option value="">{tr('f.countryPick')}</option>
+              {[...new Set([...(d.country ? [d.country] : []), ...countryNames()])].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
-          <Field label="Telefone" span={1}><TextInput value={d.phone} onChange={set('phone')} inputMode="tel" /></Field>
-          <Field label="Endereço de e-mail" span={1}><TextInput value={d.email} onChange={set('email')} inputMode="email" /></Field>
+          <Field label={tr('f.phone')} span={1}><TextInput value={d.phone} onChange={set('phone')} inputMode="tel" /></Field>
+          <Field label={tr('f.email')} span={1}><TextInput value={d.email} onChange={set('email')} inputMode="email" /></Field>
         </>}
 
         {kind === 'apiKey' && <>
-          <Field label="Nome da variável" hint="A variável de ambiente que um programa lê. Os agentes encontram a chave por este nome.">
+          <Field label={tr('f.envName')} hint={tr('f.envNameHint')}>
             <TextInput value={d.name} onChange={(v) => set('name')(v.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))} placeholder="SENDGRID_API_KEY" mono autoFocus={!editing} />
           </Field>
-          <Field label="Chave de API"><SecretInput value={d.value} onChange={set('value')} saved={saved('hasValue')} /></Field>
-          <Field label="Notas"><textarea value={d.notes} onChange={(e) => set('notes')(e.target.value)} rows={3} style={{ ...inputStyle, height: 'auto', padding: 10, resize: 'vertical' }} /></Field>
+          <Field label={tr('kind.apiKey')}><SecretInput value={d.value} onChange={set('value')} saved={saved('hasValue')} /></Field>
+          <Field label={tr('f.notes')}><textarea value={d.notes} onChange={(e) => set('notes')(e.target.value)} rows={3} style={{ ...inputStyle, height: 'auto', padding: 10, resize: 'vertical' }} /></Field>
         </>}
 
-        <Field label="Agentes"><AgentPicker value={scope} onChange={setScope} agents={agents} /></Field>
+        <Field label={tr('f.agents')}><AgentPicker value={scope} onChange={setScope} agents={agents} /></Field>
       </div>
     </Modal>
   );
@@ -304,23 +313,22 @@ function ImportCsv({ agents, onClose, onDone }: { agents: AgentLite[]; onClose: 
     try {
       const r = await window.cth.vaultImportCsv(scope);
       if (r.ok) {
-        setMsg({ ok: true, text: `${r.value.added} ${r.value.added === 1 ? 'login importado' : 'logins importados'}${r.value.skipped ? `, ${r.value.skipped} ${r.value.skipped === 1 ? 'linha ignorada' : 'linhas ignoradas'} (repetidas, sem senha ou de outro tipo)` : ''}.` });
+        setMsg({ ok: true, text: tr(r.value.added === 1 ? 'csv.addedOne' : 'csv.addedMany', { n: r.value.added }) + (r.value.skipped ? ` ${tr(r.value.skipped === 1 ? 'csv.skippedOne' : 'csv.skippedMany', { n: r.value.skipped })}` : '') });
         onDone();
       } else if (!r.canceled) setMsg({ ok: false, text: r.error });
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     setBusy(false);
   };
   return (
-    <Modal icon={Icon.upload(20)} title="Importar logins de um arquivo CSV" onClose={onClose} width={500}
+    <Modal icon={Icon.upload(20)} title={tr('csv.title')} onClose={onClose} width={500}
       footer={<>
-        <button onClick={onClose} style={btn('quiet')}>{msg?.ok ? 'Fechar' : 'Cancelar'}</button>
-        <button onClick={() => void pick()} disabled={busy} style={btn('primary', busy)}>{busy ? 'Importando…' : 'Escolher arquivo CSV'}</button>
+        <button onClick={onClose} style={btn('quiet')}>{msg?.ok ? tr('close') : tr('cancel')}</button>
+        <button onClick={() => void pick()} disabled={busy} style={btn('primary', busy)}>{busy ? tr('csv.importing') : tr('csv.pick')}</button>
       </>}>
       <p style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.55, color: 'var(--cth-ink-500)' }}>
-        Use a exportação de senhas do Chrome, Edge, Firefox, Safari, Senhas da Apple, 1Password, Bitwarden, LastPass ou Proton Pass.
-        O arquivo é lido neste computador e não é enviado. Depois de importar, apague o CSV: ele guarda as senhas sem proteção.
+        {tr('csv.help')}
       </p>
-      <Field label="Agentes que podem usar os logins importados"><AgentPicker value={scope} onChange={setScope} agents={agents} /></Field>
+      <Field label={tr('csv.agents')}><AgentPicker value={scope} onChange={setScope} agents={agents} /></Field>
       {msg && <p role="status" style={{ margin: '14px 0 0', fontSize: 13, color: msg.ok ? 'var(--cth-ink-900)' : 'var(--cth-coral)' }}>{msg.text}</p>}
     </Modal>
   );
@@ -335,14 +343,14 @@ function ConfirmDelete({ item, onClose, onDone }: { item: VaultSummary; onClose:
     if (r.ok) onDone(); else { setError(r.error); setBusy(false); }
   };
   return (
-    <Modal icon={kindIcon(item.kind, 20)} title="Excluir item" onClose={onClose} width={440}
+    <Modal icon={kindIcon(item.kind, 20)} title={tr('del.title')} onClose={onClose} width={440}
       footer={<>
         {error && <span role="alert" style={{ flex: 1, fontSize: 13, color: 'var(--cth-coral)' }}>{error}</span>}
-        <button onClick={onClose} style={btn('quiet')}>Cancelar</button>
-        <button onClick={() => void go()} disabled={busy} style={btn('danger', busy)}>Excluir</button>
+        <button onClick={onClose} style={btn('quiet')}>{tr('cancel')}</button>
+        <button onClick={() => void go()} disabled={busy} style={btn('danger', busy)}>{tr('delete')}</button>
       </>}>
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--cth-ink-900)' }}>
-        Excluir <strong>{item.title}</strong>? Os agentes deixam de usar este item na hora. Não dá para desfazer.
+        {tr('del.before')} <strong>{item.title}</strong>{tr('del.after')}
       </p>
     </Modal>
   );
@@ -350,6 +358,7 @@ function ConfirmDelete({ item, onClose, onDone }: { item: VaultSummary; onClose:
 
 // ─── The screen ─────────────────────────────────────────────────────────────
 export function VaultScreen() {
+  useTranslation(); // re-render on a language change
   const storeAgents = useStore((s) => s.agents);
   const agents: AgentLite[] = useMemo(
     () => storeAgents.map((a) => ({ id: a.id, name: a.name, character: (a as { character?: string }).character })),
@@ -400,25 +409,22 @@ export function VaultScreen() {
     <div style={{ fontFamily: FONT, color: 'var(--cth-ink-900)', paddingTop: 14 }} data-vault>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 600 }}>Itens salvos</div>
+          <div style={{ fontSize: 15, fontWeight: 600 }}>{tr('saved')}</div>
           <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.55, color: 'var(--cth-ink-500)', maxWidth: 720 }}>
-            Cada item vale para os agentes que você escolher. Tudo fica criptografado no chaveiro deste computador, e senhas,
-            números de cartão e chaves nunca são mostrados de novo. As chaves de API chegam aos agentes como variáveis de ambiente.
-            Com o app “Navegador com cofre” ligado, o app preenche logins, códigos de duas etapas e cartões na página para o agente,
-            sem ele ver os valores; cartão só com a sua permissão em cada site.
+            {tr('intro')}
           </p>
         </div>
         <div ref={menu ? menuRef : undefined} style={{ position: 'relative', flexShrink: 0 }}>
           <button onClick={() => setMenu((m) => !m)} style={btn('primary')} aria-haspopup="menu" aria-expanded={menu}>
-            Novo item <span style={{ display: 'inline-flex' }}>{Icon.chevron(15)}</span>
+            {tr('newItem')} <span style={{ display: 'inline-flex' }}>{Icon.chevron(15)}</span>
           </button>
           {menu && (
             <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 5, width: 230, padding: 6, borderRadius: 'var(--cth-radius-lg, 12px)', background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100), 0 12px 30px rgba(0,0,0,0.3)' }}>
               {(['login', 'card', 'contact', 'apiKey'] as VaultKind[]).map((k) => (
-                <MenuItem key={k} icon={kindIcon(k, 17)} label={MENU_LABEL[k]} onClick={() => { setMenu(false); setForm({ kind: k, editing: null }); }} />
+                <MenuItem key={k} icon={kindIcon(k, 17)} label={tr(`kind.${k}`)} onClick={() => { setMenu(false); setForm({ kind: k, editing: null }); }} />
               ))}
               <div style={{ height: 1, margin: '6px 4px', background: 'var(--cth-ink-100)' }} />
-              <MenuItem icon={Icon.upload(17)} label="Importar de CSV" onClick={() => { setMenu(false); setImporting(true); }} />
+              <MenuItem icon={Icon.upload(17)} label={tr('csv.menu')} onClick={() => { setMenu(false); setImporting(true); }} />
             </div>
           )}
         </div>
@@ -432,22 +438,22 @@ export function VaultScreen() {
               background: filter === f ? 'var(--cth-cream-100)' : 'transparent', color: filter === f ? 'var(--cth-ink-900)' : 'var(--cth-ink-500)',
               boxShadow: filter === f ? 'inset 0 0 0 1px var(--cth-ink-100)' : 'none'
             }}>
-              {f === 'all' ? 'Todos' : KIND_LABEL[f]} <span style={{ marginLeft: 4, color: 'var(--cth-ink-500)' }}>{counts[f]}</span>
+              {f === 'all' ? tr('all') : tr(`kinds.${f}`)} <span style={{ marginLeft: 4, color: 'var(--cth-ink-500)' }}>{counts[f]}</span>
             </button>
           ))}
         </div>
         <span style={{ flex: 1 }} />
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 10px', borderRadius: 'var(--cth-radius-md)', background: 'var(--cth-cream-200)', color: 'var(--cth-ink-500)', width: 240 }}>
           {ShellIcon.search(15)}
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Pesquisar no cofre" aria-label="Pesquisar no cofre"
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('search')} aria-label={tr('search')}
             style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', color: 'var(--cth-ink-900)', fontFamily: FONT, fontSize: 13 }} />
         </label>
       </div>
 
-      {loadError && <p role="alert" style={{ fontSize: 13, color: 'var(--cth-coral)' }}>Não foi possível abrir o cofre: {loadError}</p>}
+      {loadError && <p role="alert" style={{ fontSize: 13, color: 'var(--cth-coral)' }}>{tr('loadError', { error: loadError })}</p>}
       {items && shown.length === 0 && !loadError && (
         <div style={{ padding: '36px 16px', textAlign: 'center', fontSize: 13, color: 'var(--cth-ink-500)', borderRadius: 'var(--cth-radius-lg, 12px)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)' }}>
-          {items.length === 0 ? 'Nada salvo ainda. Use “Novo item” para adicionar um login, cartão, contato ou chave de API.' : 'Nenhum item encontrado.'}
+          {items.length === 0 ? tr('empty') : tr('noMatch')}
         </div>
       )}
       {shown.length > 0 && (
@@ -462,18 +468,18 @@ export function VaultScreen() {
                 <button onClick={() => void openEdit(it)} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, fontFamily: FONT }}>
                   <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cth-ink-900)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.title}</div>
                   <div style={{ fontSize: 13, color: 'var(--cth-ink-500)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {it.kind === 'apiKey' ? 'Chave de API' : [it.subtitle, it.kind === 'login' ? null : MENU_LABEL[it.kind]].filter(Boolean).join(' · ')}
+                    {it.kind === 'apiKey' ? tr('kind.apiKey') : [it.subtitle, it.kind === 'login' ? null : tr(`kind.${it.kind}`)].filter(Boolean).join(' · ')}
                   </div>
                 </button>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, padding: '0 12px', borderRadius: 'var(--cth-radius-md)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)', fontSize: 13, flexShrink: 0 }}>
                   <AgentFaces agents={s.faces} /> {s.text}
                 </span>
                 <div ref={rowMenu === it.id ? menuRef : undefined} style={{ position: 'relative' }}>
-                  <button onClick={() => setRowMenu(rowMenu === it.id ? null : it.id)} aria-label={`Ações de ${it.title}`} style={{ ...btn('quiet'), width: 32, padding: 0, justifyContent: 'center' }}>{Icon.more(18)}</button>
+                  <button onClick={() => setRowMenu(rowMenu === it.id ? null : it.id)} aria-label={tr('actionsOf', { title: it.title })} style={{ ...btn('quiet'), width: 32, padding: 0, justifyContent: 'center' }}>{Icon.more(18)}</button>
                   {rowMenu === it.id && (
                     <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 4px)', zIndex: 5, width: 160, padding: 6, borderRadius: 'var(--cth-radius-lg, 12px)', background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100), 0 12px 30px rgba(0,0,0,0.3)' }}>
-                      <MenuItem label="Editar" onClick={() => void openEdit(it)} />
-                      <MenuItem label="Excluir" danger onClick={() => { setRowMenu(null); setDeleting(it); }} />
+                      <MenuItem label={tr('editItem')} onClick={() => void openEdit(it)} />
+                      <MenuItem label={tr('delete')} danger onClick={() => { setRowMenu(null); setDeleting(it); }} />
                     </div>
                   )}
                 </div>

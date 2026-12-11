@@ -166,8 +166,10 @@ function AgentTemplates() {
   const { t } = useTranslation();
   const enqueuePendingHires = useStore((s) => s.enqueuePendingHires);
   const setAddAgentOpen = useStore((s) => s.setAddAgentOpen);
+  // The template's text in the app's language; the Portuguese of the data file when a key is missing.
+  const tt = (tpl: AgentTemplate, field: 'name' | 'role' | 'result' | 'goal'): string => t(`agentTemplates.${tpl.id}.${field}`, tpl[field]);
   const pick = (tpl: AgentTemplate) => {
-    enqueuePendingHires([templateManifest(tpl)]);
+    enqueuePendingHires([templateManifest(tpl, { name: tt(tpl, 'name'), role: tt(tpl, 'role'), goal: tt(tpl, 'goal') })]);
     setAddAgentOpen(true);
   };
   const order: TemplateCategory[] = ['coding', 'product', 'operations', 'writing'];
@@ -178,15 +180,15 @@ function AgentTemplates() {
         if (list.length === 0) return null;
         return (
           <div key={cat}>
-            <SectionHead title={TEMPLATE_CATEGORY_LABEL[cat]} count={list.length} />
+            <SectionHead title={t(`agentTemplates.category.${cat}`, TEMPLATE_CATEGORY_LABEL[cat])} count={list.length} />
             <div style={GRID}>
               {list.map((tpl) => (
                 <CatalogRow
                   key={tpl.id}
                   icon={<SpritePortrait character={tpl.character as never} size={40} />}
-                  title={tpl.name}
-                  meta={tpl.role}
-                  description={tpl.result}
+                  title={tt(tpl, 'name')}
+                  meta={tt(tpl, 'role')}
+                  description={tt(tpl, 'result')}
                   action={<AddButton label={t('shell.add', 'Adicionar')} state="idle" onClick={() => pick(tpl)} />}
                 />
               ))}
