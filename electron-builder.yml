@@ -52,6 +52,10 @@ extraResources:
   # repo resources/skills). Directory copy preserves the <id>/SKILL.md tree.
   - from: resources/skills
     to: skills
+  # The skill library (skillLibrary.ts): third-party skills under their own
+  # licenses, listed by catalog.json; see its NOTICE.md.
+  - from: resources/skill-library
+    to: skill-library
 
 asarUnpack:
   - "**/node_modules/node-pty/**"

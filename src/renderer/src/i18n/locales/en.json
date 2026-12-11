@@ -1820,7 +1820,7 @@
     "sendingOneByOne": "sending to {{name}} one-by-one…",
     "pausedTitle": "Auto-delivery is paused for the whole floor. Resume it in the Command Center, or use \"send now\" on a message below.",
     "dropToAttach": "DROP TO ATTACH",
-    "queue": "QUEUE",
+    "queue": "Queue",
     "closePicker": "close picker",
     "recoverPrompt": "recover prompt",
     "clearAllTitle": "Clear all queued messages",
@@ -2437,5 +2437,27 @@
   "usageNotice": {
     "telemetryOff": "It was stopped because its token count is switched off. Remove CLAUDE_CODE_ENABLE_TELEMETRY and any OTEL_ settings from the env block of ~/.claude/settings.json and from the command that starts it, then start it again. If your organization manages your Claude Code settings, ask your administrator.",
     "engineNotCounted": "On the free plan this engine cannot start yet, because the app cannot count its tokens. Claude, Codex, Antigravity, Grok, Qwen and Crush work, and Pro or Max unlocks every engine."
+  },
+  "shell": {
+    "agents": "Agents",
+    "store": "Store",
+    "settings": "Settings",
+    "search": "Search",
+    "all": "All",
+    "active": "Active",
+    "noMatch": "No agent found.",
+    "orchestrator": "Orchestrator",
+    "apps": "Apps",
+    "skills": "Skills",
+    "agentsSubtitle": "Your team. Each agent has its own instructions, folder and skills.",
+    "newAgent": "New agent",
+    "skillsSubtitle": "Instructions that teach an agent a task or a tool.",
+    "appsSubtitle": "Connect the tools and services your agents work with.",
+    "add": "Add",
+    "adding": "Adding…",
+    "added": "Added",
+    "library": "Library",
+    "yourTeam": "Your team",
+    "yourSkills": "Your skills"
   }
 }

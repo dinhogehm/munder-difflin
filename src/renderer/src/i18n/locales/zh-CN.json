@@ -2437,5 +2437,27 @@
   "usageNotice": {
     "telemetryOff": "它已被停止，因为它的 token 计数已关闭。请从 ~/.claude/settings.json 的 env 部分以及启动它的命令中删除 CLAUDE_CODE_ENABLE_TELEMETRY 和所有 OTEL_ 设置，然后重新启动它。如果你的组织管理你的 Claude Code 设置，请联系管理员。",
     "engineNotCounted": "在免费计划中，此引擎暂时无法启动，因为应用无法统计它的 token。Claude、Codex、Antigravity、Grok、Qwen 和 Crush 可以使用，Pro 或 Max 可解锁所有引擎。"
+  },
+  "shell": {
+    "agents": "智能体",
+    "store": "商店",
+    "settings": "设置",
+    "search": "搜索",
+    "all": "全部",
+    "active": "活跃",
+    "noMatch": "未找到智能体。",
+    "orchestrator": "编排者",
+    "apps": "应用",
+    "skills": "技能",
+    "agentsSubtitle": "你的团队。每个智能体都有自己的指令、文件夹和技能。",
+    "newAgent": "新建智能体",
+    "skillsSubtitle": "教会智能体一项任务或一个工具的指令。",
+    "appsSubtitle": "连接你的智能体所使用的工具和服务。",
+    "add": "添加",
+    "adding": "正在添加…",
+    "added": "已添加",
+    "library": "资源库",
+    "yourTeam": "你的团队",
+    "yourSkills": "你的技能"
   }
 }

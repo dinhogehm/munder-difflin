@@ -2437,5 +2437,27 @@
   "usageNotice": {
     "telemetryOff": "トークンの計測がオフになっているため停止しました。~/.claude/settings.json の env ブロックと、起動するコマンドから CLAUDE_CODE_ENABLE_TELEMETRY と OTEL_ の設定をすべて削除してから、もう一度起動してください。組織が Claude Code の設定を管理している場合は、管理者に確認してください。",
     "engineNotCounted": "無料プランでは、このエンジンはまだ起動できません。アプリがトークンを計測できないためです。Claude、Codex、Antigravity、Grok、Qwen、Crush は使えます。Pro または Max ではすべてのエンジンが使えます。"
+  },
+  "shell": {
+    "agents": "エージェント",
+    "store": "ストア",
+    "settings": "設定",
+    "search": "検索",
+    "all": "すべて",
+    "active": "稼働中",
+    "noMatch": "エージェントが見つかりません。",
+    "orchestrator": "オーケストレーター",
+    "apps": "アプリ",
+    "skills": "スキル",
+    "agentsSubtitle": "あなたのチーム。各エージェントは独自の指示、フォルダー、スキルを持ちます。",
+    "newAgent": "新しいエージェント",
+    "skillsSubtitle": "エージェントにタスクやツールを教える指示です。",
+    "appsSubtitle": "エージェントが使うツールやサービスを接続します。",
+    "add": "追加",
+    "adding": "追加中…",
+    "added": "追加済み",
+    "library": "ライブラリ",
+    "yourTeam": "あなたのチーム",
+    "yourSkills": "あなたのスキル"
   }
 }
