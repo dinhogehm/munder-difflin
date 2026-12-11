@@ -120,6 +120,8 @@ import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
 import { agentSecretsRoute } from './agentSecrets';
 import { apiKeyAllowed, createVault } from './vault';
+import { createAgentBrowsers } from './agentBrowser';
+import { vaultRoute, type CardAnswer } from './vaultFill';
 import { CSV_MAX_BYTES } from '../shared/vaultCsv';
 import { randomUUID as vaultId } from 'node:crypto';
 import * as integrations from './integrations';
@@ -1355,6 +1357,8 @@ const integrationBroker = new IntegrationBroker({
   getSecret: (ref, baseUrl) => integrations.getSecret(ref, { kind: 'http', url: baseUrl }),
   // 0.5.6: md-secret.cjs. A key saved in Settings reaches a running agent.
   secrets: (workerId, route, body) => agentSecretsRequest(workerId, route, body),
+  // The vault's fills (main/vaultFill.ts), through the agent's own browser.
+  vault: (workerId, action, body) => agentVaultRequest(workerId, action, body),
   // 0.5.9 (limits-bar): md-limits. Each engine's usage limits as last read here; no engine is asked for it.
   limits: async () => limitsAnswer(await usageLimits.read(), 'this computer', (id) => hive.registry().agents[id]?.name),
   // 0.5.8 (hire-defaults-058): md-models. The engines, which are installed and signed in here, and their models.
@@ -1395,6 +1399,36 @@ function agentSecretsRequest(workerId: string, route: 'list' | 'read', body: unk
       const agentId = ptyToAgent.get(workerId) ?? workerId;
       const refs = integrations.listSecretRefs();
       return apiKeyAllowed(name, agentId, (ref) => integrations.getSecret(ref, { kind: 'app' }), (ref) => refs.includes(ref));
+    }
+  });
+}
+
+/** The vault, for a running agent: its own browser (agentBrowser.ts) and the
+ *  fills the app does in it (vaultFill.ts). The token's pty id maps to the
+ *  agent; every use is logged by agent, item and site, never a value. */
+const agentBrowsers = createAgentBrowsers({ dir: join(app.getPath('userData'), 'browsers') });
+app.on('will-quit', () => agentBrowsers.stopAll());
+function agentVaultRequest(workerId: string, action: string, body: unknown): Promise<{ status: number; body: unknown }> {
+  const agentId = ptyToAgent.get(workerId) ?? workerId;
+  return vaultRoute(agentId, action, body, {
+    vault,
+    browsers: agentBrowsers,
+    log: (event) => hive.appendLog({ ...event }),
+    // A card is filled on a site only after the person says so, here, in the app's own window.
+    askCard: async ({ label, last4, origin }): Promise<CardAnswer> => {
+      const name = hive.registry().agents[agentId]?.name ?? agentId;
+      const opts = {
+        type: 'question' as const,
+        buttons: ['Recusar', 'Permitir uma vez', 'Sempre permitir neste site'],
+        defaultId: 0, cancelId: 0, noLink: true,
+        title: 'Usar cartão salvo',
+        message: `${name} quer preencher o cartão ${label} (•••• ${last4})`,
+        detail: `Site: ${origin}\n\nO agente não vê o número nem o código de segurança. Confira se você esperava esta compra antes de permitir.`
+      };
+      const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+      if (win) { win.show(); win.focus(); }
+      const r = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts);
+      return r.response === 2 ? 'always' : r.response === 1 ? 'once' : 'deny';
     }
   });
 }

@@ -214,6 +214,16 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     defaultEnabled: false
   },
   {
+    // The app's own server (resources/md-browser.cjs): Playwright in a Chrome of
+    // the agent's own, plus the vault's fills. hive.ts writes its command.
+    id: 'browser-vault',
+    label: 'Navegador com cofre',
+    description: 'Playwright num Chrome só deste agente, mais o cofre: o app preenche logins, códigos de duas etapas e cartões salvos na página sem o agente ver os valores. Cartão só com a sua permissão em cada site.',
+    spec: { command: 'node', args: ['<md-browser>'] },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
     id: 'chrome-devtools',
     label: 'Chrome DevTools',
     description: 'Controls and inspects a Chrome browser: navigation, input, scripts, network and performance traces. Needs Chrome.',
