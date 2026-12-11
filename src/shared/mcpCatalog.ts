@@ -336,6 +336,148 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     },
     tier: 'secret',
     defaultEnabled: false
+  },
+  // ─── More hosted apps (2026-12-11) — shipped OFF ─────────────────────────
+  // Each answered at the maker's own address with an OAuth challenge whose
+  // sign-in server registers clients dynamically, so Claude Code's /mcp can
+  // sign in through the browser with nothing to paste. Each acts for the
+  // person in another account, so each is 'write' and off until chosen.
+  {
+    id: 'linear',
+    label: 'Linear',
+    description: "Linear's hosted server: issues, projects, cycles and comments. It can create and update them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.linear.app/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'notion',
+    label: 'Notion',
+    description: "Notion's hosted server: pages, databases and comments in the workspace. It can create and edit them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.notion.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'atlassian',
+    label: 'Atlassian (Jira, Confluence)',
+    description: "Atlassian's hosted server: Jira issues and Confluence pages. It can create and update them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.atlassian.com/v1/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'vercel',
+    label: 'Vercel',
+    description: "Vercel's hosted server: projects, deployments and their logs. It can act on the team's projects. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.vercel.com' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'supabase',
+    label: 'Supabase',
+    description: "Supabase's hosted server: projects, databases, edge functions and logs. It can change schemas and data. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.supabase.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'neon',
+    label: 'Neon',
+    description: "Neon's hosted server: Postgres projects, branches and queries. It can create branches and change data. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.neon.tech/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'stripe',
+    label: 'Stripe',
+    description: "Stripe's hosted server: customers, payments, products and invoices. It can create and change them in the account. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.stripe.com' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'paypal',
+    label: 'PayPal',
+    description: "PayPal's hosted server: invoices, orders, transactions and disputes. It can create and change them in the account. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.paypal.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'square',
+    label: 'Square',
+    description: "Square's hosted server: catalog, orders, customers and payments. It can create and change them in the account. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.squareup.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'figma',
+    label: 'Figma',
+    description: "Figma's hosted server: files, frames, components and design variables. It reads designs for code. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.figma.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'canva',
+    label: 'Canva',
+    description: "Canva's hosted server: designs, assets and exports. It can create and edit designs. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.canva.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'webflow',
+    label: 'Webflow',
+    description: "Webflow's hosted server: sites, pages and CMS collections. It can publish changes. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.webflow.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'intercom',
+    label: 'Intercom',
+    description: "Intercom's hosted server: conversations, contacts and help articles. It reads the workspace's support data. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.intercom.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'monday',
+    label: 'monday.com',
+    description: "monday.com's hosted server: boards, items and updates. It can create and change them. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.monday.com/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  {
+    id: 'zapier',
+    label: 'Zapier',
+    description: "Zapier's hosted server: the actions set up in the account's Zapier MCP. It runs them in the connected apps. Signs in through the browser: run /mcp in the agent the first time.",
+    spec: { type: 'http', url: 'https://mcp.zapier.com/api/mcp/mcp' },
+    tier: 'write',
+    defaultEnabled: false
+  },
+  // Public: they answer without signing in and only read. Still off until chosen.
+  {
+    id: 'huggingface',
+    label: 'Hugging Face',
+    description: "Hugging Face's hosted server: searches models, datasets, Spaces and papers. Works without signing in; sign in through /mcp for a higher limit.",
+    spec: { type: 'http', url: 'https://huggingface.co/mcp' },
+    tier: 'safe-readonly',
+    defaultEnabled: false
+  },
+  {
+    id: 'exa',
+    label: 'Exa',
+    description: "Exa's hosted server: web search and page contents. Works without a key, with a free-tier limit.",
+    spec: { type: 'http', url: 'https://mcp.exa.ai/mcp' },
+    tier: 'safe-readonly',
+    defaultEnabled: false
   }
 ];
 

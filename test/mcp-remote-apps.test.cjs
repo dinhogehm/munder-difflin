@@ -77,3 +77,53 @@ test('a local server is still written as a command, scoped to the agent folder',
   // hand the server an empty key over the one in the agent's environment.
   assert.equal('env' in mcpServerConfig(mcpCatalogEntry('github'), '/agent/cwd'), false);
 });
+
+// The second batch (2026-12-11): every address answered with an OAuth
+// challenge whose sign-in server registers clients dynamically, except the two
+// public ones, which answered without signing in.
+const OAUTH_APPS = {
+  linear: 'https://mcp.linear.app/mcp',
+  notion: 'https://mcp.notion.com/mcp',
+  atlassian: 'https://mcp.atlassian.com/v1/mcp',
+  vercel: 'https://mcp.vercel.com',
+  supabase: 'https://mcp.supabase.com/mcp',
+  neon: 'https://mcp.neon.tech/mcp',
+  stripe: 'https://mcp.stripe.com',
+  paypal: 'https://mcp.paypal.com/mcp',
+  square: 'https://mcp.squareup.com/mcp',
+  figma: 'https://mcp.figma.com/mcp',
+  canva: 'https://mcp.canva.com/mcp',
+  webflow: 'https://mcp.webflow.com/mcp',
+  intercom: 'https://mcp.intercom.com/mcp',
+  monday: 'https://mcp.monday.com/mcp',
+  zapier: 'https://mcp.zapier.com/api/mcp/mcp'
+};
+const PUBLIC_APPS = { huggingface: 'https://huggingface.co/mcp', exa: 'https://mcp.exa.ai/mcp' };
+
+test('the OAuth apps sign in through the browser, act for the person and ship off', () => {
+  const seeded = defaultMcpDefaults();
+  for (const [id, url] of Object.entries(OAUTH_APPS)) {
+    const entry = mcpCatalogEntry(id);
+    assert.ok(entry, `${id} is in the catalog`);
+    assert.equal(entry.tier, 'write', id);
+    assert.equal(entry.defaultEnabled, false, id);
+    assert.equal(seeded[id].enabled, false, id);
+    assert.deepEqual(mcpServerConfig(entry, '/agent/cwd'), { type: 'http', url }, id);
+  }
+});
+
+test('the public apps need no sign-in and still ship off', () => {
+  const seeded = defaultMcpDefaults();
+  for (const [id, url] of Object.entries(PUBLIC_APPS)) {
+    const entry = mcpCatalogEntry(id);
+    assert.ok(entry, `${id} is in the catalog`);
+    assert.equal(entry.defaultEnabled, false, id);
+    assert.equal(seeded[id].enabled, false, id);
+    assert.deepEqual(mcpServerConfig(entry, '/agent/cwd'), { type: 'http', url }, id);
+  }
+});
+
+test('catalog ids are unique', () => {
+  const ids = MCP_CATALOG.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
