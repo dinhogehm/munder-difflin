@@ -122,6 +122,8 @@ import { agentSecretsRoute } from './agentSecrets';
 import { apiKeyAllowed, createVault } from './vault';
 import { createAgentBrowsers } from './agentBrowser';
 import { vaultRoute, type CardAnswer } from './vaultFill';
+import { cancelOpenRouter, connectOpenRouter, createEngineLogins } from './providerLogin';
+import * as nodePty from 'node-pty';
 import { CSV_MAX_BYTES } from '../shared/vaultCsv';
 import { randomUUID as vaultId } from 'node:crypto';
 import * as integrations from './integrations';
@@ -167,6 +169,7 @@ import {
   installInfoForProvider,
   isClaudeProvider,
   providerPreset,
+  AGENT_PROVIDER_PRESETS,
   type AgentProvider
 } from '../shared/agentProvider';
 import { createEngineModels } from '../core/engineModels';
@@ -5191,6 +5194,39 @@ ipcMain.handle('providerKey:set', (_evt, payload: unknown) => {
   if (typeof p.key !== 'string' || !p.key) return { ok: false, error: 'key required' };
   return integrations.setSecret(providerKeyRef(p.backend), { kind: 'env' }, p.key);
 });
+// ─── Sign in from the browser (main/providerLogin.ts) ────────────────────────
+// OpenRouter: its OAuth PKCE flow hands back a key, stored like a pasted one.
+ipcMain.handle('providerLogin:openrouter', () => connectOpenRouter({
+  openExternal: (url) => shell.openExternal(url),
+  saveKey: (key) => integrations.setSecret(providerKeyRef('openrouter'), { kind: 'env' }, key)
+}));
+ipcMain.handle('providerLogin:openrouterCancel', () => { cancelOpenRouter(); return { ok: true }; });
+// Engines: the CLI's own login, run hidden; its link, code or paste shown on screen.
+const engineLogins = createEngineLogins({
+  spawn: (file, args) => nodePty.spawn(file, args, { name: 'xterm-256color', cols: 200, rows: 40, cwd: homedir(), env: { ...ptyManager.childEnv(), BROWSER: 'none' } }),
+  commandPath: (program) => ptyManager.commandPath(program),
+  openExternal: (url) => { void shell.openExternal(url); },
+  emit: (s) => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('engineLogin:event', s); },
+  onEnded: (provider) => engineModels.forget(provider)
+});
+app.on('will-quit', () => engineLogins.stopAll());
+const engineProvider = (p: unknown): AgentProvider | null =>
+  typeof p === 'string' && AGENT_PROVIDER_PRESETS.some((x) => x.id === p && x.id !== 'custom') ? (p as AgentProvider) : null;
+ipcMain.handle('engines:list', async () => {
+  const r = await engineModels.read();
+  return r.engines.map((e) => ({ provider: e.provider, name: e.name, installed: e.installed, signedIn: e.signedIn, canSignIn: !!providerLoginArgs(e.provider) }));
+});
+ipcMain.handle('engines:refresh', (_evt, p: unknown) => { const id = engineProvider(p); if (id) engineModels.forget(id); else engineModels.forget(); return { ok: true }; });
+ipcMain.handle('engines:login', (_evt, p: unknown) => {
+  const id = engineProvider(p);
+  const args = id ? providerLoginArgs(id) : null;
+  if (!id || !args) return { ok: false, error: 'este motor entra na primeira vez que um agente o usa' };
+  const program = (commandForExplicitProvider(id, readConfig().defaultCommand).trim().split(/\s+/)[0]) || id;
+  return engineLogins.start(id, program, args);
+});
+ipcMain.handle('engines:loginOpen', (_evt, p: unknown) => { const id = engineProvider(p); return id ? engineLogins.openLink(id) : { ok: false }; });
+ipcMain.handle('engines:loginPaste', (_evt, p: unknown, code: unknown) => { const id = engineProvider(p); return id && typeof code === 'string' ? engineLogins.paste(id, code) : { ok: false }; });
+ipcMain.handle('engines:loginStop', (_evt, p: unknown) => { const id = engineProvider(p); if (id) engineLogins.stop(id); return { ok: true }; });
 ipcMain.handle('providerKey:has', (_evt, backend: unknown) =>
   typeof backend === 'string' ? integrations.hasSecret(providerKeyRef(backend)) : false);
 ipcMain.handle('providerKey:clear', (_evt, backend: unknown) => {
