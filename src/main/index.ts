@@ -3069,7 +3069,7 @@ async function startSlackServer(): Promise<{ ok: boolean; url?: string; error?: 
   const res = await slackServer.start();
   // 0.5.3, bug 11: a taken port is no longer fatal, the server moves to a free
   // one and the tunnel follows. Say so once, so a log explains a port nobody set.
-  if (res.movedFrom !== undefined) console.warn(`[slack] port ${res.movedFrom} was in use (an older Munder Difflin may still be running); listening on ${res.port} instead`);
+  if (res.movedFrom !== undefined) console.warn(`[slack] port ${res.movedFrom} was in use (an older Nuria Agents may still be running); listening on ${res.port} instead`);
   // A SECOND WAY TO THE SAME ERROR, found reading this for bug 11. start() also
   // answers ok:false when the port bound fine and only the TUNNEL failed
   // (offline, tunnelmole down). This line used to drop the instance without
