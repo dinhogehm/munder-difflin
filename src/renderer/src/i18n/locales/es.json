@@ -2002,7 +2002,8 @@
         "github": "GitHub",
         "prefix": "Encabezado con prefijo",
         "query": "Parámetro de consulta",
-        "basic": "HTTP básica"
+        "basic": "HTTP básica",
+        "client-token": "Client ID y secret (token OAuth)"
       },
       "header": "Nombre del encabezado",
       "secretKeep": "Ya hay una clave guardada. Deja el campo en blanco para conservarla o pega una nueva para reemplazarla.",
@@ -2028,7 +2029,8 @@
         "prefix": "Envía una palabra y luego tu clave en un encabezado con el nombre que elijas. Elige esta opción cuando la documentación muestre Token, ApiKey o SSWS delante de la clave.",
         "query": "Envía tu clave como parámetro de consulta en cada URL. Es habitual en API de clima, noticias y mapas.",
         "basic": "Envía un usuario y tu clave como HTTP básica. Atlassian, Twilio y Mailgun reciben así un correo y un token.",
-        "github": "Envía Authorization: Bearer y tu token, con los dos encabezados que espera la API REST de GitHub."
+        "github": "Envía Authorization: Bearer y tu token, con los dos encabezados que espera la API REST de GitHub.",
+        "client-token": "Intercambia el Client ID y el client secret por un token de acceso en la dirección de token del propio servicio y envía Authorization: Bearer con ese token. La app renueva el token antes de que caduque; el secret nunca se envía en las llamadas. Cuando la llamada no pide un formato específico, también envía Accept: application/json."
       },
       "headerHint": "El nombre del encabezado según la documentación de tu proveedor. Letras, dígitos y guiones.",
       "prefix": "Palabra de prefijo",
@@ -2048,6 +2050,15 @@
       "errPrefix": "El prefijo es una sola palabra de letras, dígitos o guiones.",
       "errParam": "El nombre del parámetro solo puede tener letras, dígitos, puntos, guiones bajos y guiones.",
       "errUser": "Indica el usuario del par, sin dos puntos.",
+      "clientId": "Client ID",
+      "clientIdHint": "El client_id que el servicio mostró junto con el secret. No es secreto y se guarda en la conexión.",
+      "clientSecret": "Client secret",
+      "clientTokenExplain": "La app intercambia el Client ID y el client secret por un token y lo renueva sola.",
+      "tokenPath": "Ruta del token",
+      "tokenPathHint": "Dónde se pide el token, en la misma dirección que la URL base, por ejemplo oauth/token.",
+      "errClientId": "Indica el Client ID: hasta 64 letras, dígitos, puntos, guiones bajos o guiones.",
+      "errTokenPath": "La ruta del token debe ser una ruta simple en la misma dirección que la URL base, sin \"..\" ni otro dominio.",
+      "errPlaceholderHost": "Cambie your-domain en la URL base por el subdominio de su cuenta antes de probar o guardar.",
       "errDuplicate": "Ya hay una conexión con ese ID. Cambia la etiqueta."
     },
     "limits": {

@@ -32,7 +32,8 @@ import type { HarnessConfig } from '@/store/config';
 import { useRtl } from '@/i18n/useDirection';
 import { windowBarRef } from '@/design/windowChrome';
 import { IconRail, LIST_COLUMN_STYLE, SearchBar, FilterTabs, SectionLabel, statusColor, type ShellView, type StoreSection } from './shell/NuriaShell';
-import { StoreNav, StoreScreen } from './shell/StoreScreen';
+import { StoreNav, StoreScreen, type HubAsk } from './shell/StoreScreen';
+import type { HubTab } from './integrations/integrationsHub';
 
 /** Roster rail width. A fixed 232px is right on a 14" laptop but reads as a
  *  sliver on a 27" display, where names truncate for no reason — so it tracks
@@ -188,6 +189,9 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
   // search and filter. View state only, so none of it is persisted.
   const [view, setView] = useState<ShellView>('agents');
   const [storeSection, setStoreSection] = useState<StoreSection>('apps');
+  // The part of Apps on show (the screen reports it) and the side menu's ask for another.
+  const [appsHub, setAppsHub] = useState<HubTab>('apps');
+  const [hubAsk, setHubAsk] = useState<HubAsk | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'active'>('all');
   const scale = rosterScale(useTerminalFontSize());
@@ -367,7 +371,7 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
           listHidden={rosterCollapsed}
           onToggleList={toggleRoster}
         />
-        {view === 'store' && <StoreNav section={storeSection} onSection={setStoreSection} />}
+        {view === 'store' && <StoreNav section={storeSection} onSection={setStoreSection} hub={appsHub} onHub={(tab) => setHubAsk((a) => ({ tab, n: (a?.n ?? 0) + 1 }))} />}
         {/* Unmounted rather than width:0 when collapsed — the roster renders a row
             per agent with live status, and keeping a hidden copy mounted would go
             on doing that work for a column nobody can see. */}
@@ -478,7 +482,7 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
           background: 'var(--cth-cream-100)'
         }}>
           {view === 'store' ? (
-            <StoreScreen section={storeSection} config={config} onOpenAgent={openFromStore} />
+            <StoreScreen section={storeSection} config={config} onOpenAgent={openFromStore} hubAsk={hubAsk} onHub={setAppsHub} />
           ) : agent.isGod ? (
             // Michael runs the floor from the command center — its tabs (tasks,
             // ask me, triggers, memory, graph…) are the whole point of selecting

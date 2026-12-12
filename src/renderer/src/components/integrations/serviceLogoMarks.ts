@@ -35,7 +35,7 @@ export const SIMPLE_ICONS_VERSION = '16.35.0';
 
 export type BrandMarkId =
   | 'slack' | 'github' | 'linear' | 'telegram' | 'jira' | 'confluence' | 'notion' | 'stripe'
-  | 'sentry' | 'hubspot' | 'razorpay' | 'monday'
+  | 'sentry' | 'hubspot' | 'razorpay' | 'monday' | 'piperun' | 'nuria'
   | 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'groq'
   | 'gmail' | 'googlecalendar' | 'googledrive';
 
@@ -115,6 +115,10 @@ export const BRAND_MARKS: Record<BrandMarkId, BrandMark> = {
   openai: { image: true, hex: '#000000', dark: 'invert' },
   monday: { image: true, hex: '#6161FF' },
   groq: { initial: 'G', hex: '#F55036' },
+  // PipeRun: a letter in a neutral slate, not a drawn logo and not a guessed
+  // brand colour. Nuria: this app's own mark, assets/nuria-mark.png.
+  piperun: { initial: 'P', hex: '#475569', dark: 'tint' },
+  nuria: { image: true, hex: '#2563EB' },
 
   // The accounts an agent connects: a letter by design, not a product mark.
   gmail: { initial: 'G', hex: '#4285F4' },
