@@ -27,6 +27,9 @@ export type { HookEvent } from '../shared/hookEvents';
 import type { LocalSkill, CatalogSkill } from '../main/skills';
 export type { LocalSkill, CatalogSkill } from '../main/skills';
 import type { LibraryItem } from '../main/skillLibrary';
+import type {
+  SkillImportFailure, SkillImportInstalled, SkillImportListed, SkillImportPreview, SkillImportUpdateCheck
+} from '../shared/skillImportTypes';
 import type { VaultImportResult, VaultItemView, VaultResult, VaultSaveInput, VaultSummary } from '../shared/vault';
 export type { LibraryItem } from '../main/skillLibrary';
 import type {
@@ -1202,6 +1205,18 @@ const api = {
     ipcRenderer.invoke('skills:installLibrary', id),
   skillsUninstall: (path: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('skills:uninstall', path),
+  /** Import a skill from skills.sh / GitHub: preview writes nothing, install re-verifies the pinned bytes. */
+  skillImportPreview: (address: string): Promise<SkillImportPreview | SkillImportFailure> =>
+    ipcRenderer.invoke('skills:import:preview', address),
+  skillImportInstall: (token: string, opts?: { asName?: string }): Promise<SkillImportInstalled | SkillImportFailure> =>
+    ipcRenderer.invoke('skills:import:install', token, opts),
+  skillImportCancel: (token: string): Promise<{ ok: true }> => ipcRenderer.invoke('skills:import:cancel', token),
+  skillImportList: (): Promise<SkillImportListed[]> => ipcRenderer.invoke('skills:import:list'),
+  skillImportCheckUpdate: (name: string): Promise<SkillImportUpdateCheck | SkillImportFailure> =>
+    ipcRenderer.invoke('skills:import:checkUpdate', name),
+  /** Without `force`, a folder that no longer matches what was imported is refused with code `modified`; `keepFolder` only forgets the import record. */
+  skillImportRemove: (name: string, opts?: { force?: boolean; keepFolder?: boolean }): Promise<{ ok: true; removedFolder: boolean } | SkillImportFailure> =>
+    ipcRenderer.invoke('skills:import:remove', name, opts),
   /** Show a skill's folder in the OS file manager. */
   skillsReveal: (path: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('skills:reveal', path),
