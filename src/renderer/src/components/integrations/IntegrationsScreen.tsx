@@ -577,6 +577,7 @@ function ItemRow({ row: r, selected, onPick, tile = false }: { row: Row; selecte
     <button
       type="button"
       onClick={() => onPick(r.key)}
+      title={r.line ? `${r.name}. ${r.line}` : r.name}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       aria-current={selected || undefined}
@@ -592,10 +593,10 @@ function ItemRow({ row: r, selected, onPick, tile = false }: { row: Row; selecte
       <ServiceLogo id={r.logo} size={r.compact ? 24 : 32} title={r.name} />
       <span style={{ minWidth: 0, display: 'block' }}>
         <span style={{
-          display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: r.mono ? 1 : 2, overflow: 'hidden', overflowWrap: 'anywhere',
           fontSize: r.mono ? 12 : 13, lineHeight: '17px', fontFamily: r.mono ? 'var(--cth-font-mono)' : undefined
         }}>{r.name}</span>
-        <span style={{ display: 'block', fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.line}</span>
+        <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', overflowWrap: 'anywhere' }}>{r.line}</span>
       </span>
       <RowChip row={r} />
     </button>

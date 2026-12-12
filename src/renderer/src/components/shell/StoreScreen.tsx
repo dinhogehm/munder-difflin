@@ -4,9 +4,11 @@
  * have plus the door to hire another, with the app's own skill library and
  * agent templates above them.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AGENT_TEMPLATES, TEMPLATE_CATEGORY_LABEL, TEMPLATE_CATEGORY_ORDER, templateManifest, type AgentTemplate, type TemplateCategory } from '@shared/agentTemplates';
+import { validateHireManifest, type HireManifest } from '@shared/hire';
+import { importErrorFile, isDraftForApproval, manifestSummary, templateSummary } from '@shared/storeDetails';
 import type { LibraryItem } from '../../../../preload';
 import { IntegrationsScreen } from '../integrations/IntegrationsScreen';
 import type { HubTab } from '../integrations/integrationsHub';
@@ -14,6 +16,7 @@ import { SkillsTab } from '../SkillsTab';
 import { SpritePortrait } from '../SpritePortrait';
 import { useStore } from '@/store/store';
 import type { HarnessConfig } from '@/store/config';
+import { BriefingBox, DetailField, DetailNote, DetailsDialog, ExternalLink, SummaryRows } from './StoreDetails';
 import { LIST_COLUMN_STYLE, NavItem, ShellIcon, statusColor, type StoreSection } from './NuriaShell';
 
 /** What the side menu asks the Apps screen for: a part, and a count that makes each ask new. */
@@ -70,8 +73,9 @@ function Page({ title, subtitle, action, children }: { title: string; subtitle: 
   return (
     <div className="cth-scroll-hidden" style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto' }}>
       <div style={{ maxWidth: 920, margin: '0 auto', padding: '32px 32px 48px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, marginBottom: 20 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '12px 16px', marginBottom: 20 }}>
+          {/* The text keeps a readable width; the action group drops under it instead of squeezing it. */}
+          <div style={{ flex: '1 1 280px', minWidth: 0 }}>
             <h1 style={{ margin: 0, fontFamily: 'var(--cth-font-ui)', fontSize: 22, fontWeight: 600, color: 'var(--cth-ink-900)' }}>{title}</h1>
             <p style={{ margin: '4px 0 0', fontFamily: 'var(--cth-font-ui)', fontSize: 14, color: 'var(--cth-ink-500)' }}>{subtitle}</p>
           </div>
@@ -113,23 +117,40 @@ function AddButton({ state, onClick, label }: { state: 'idle' | 'busy' | 'done';
       }}
     >
       {done ? '✓' : ShellIcon.plus(14)}
-      {state === 'busy' ? t('shell.adding', 'Adicionando…') : done ? t('shell.added', 'Adicionado') : label}
+      {state === 'busy' ? t('shell.adding', 'Importando…') : done ? t('shell.added', 'Importado') : label}
     </button>
   );
 }
 
-/** One catalog row: a square icon, title and a one-line description, the add button. */
-function CatalogRow({ icon, title, meta, description, action }: { icon: ReactNode; title: string; meta?: string; description: string; action: ReactNode }) {
+/**
+ * One catalog row. The text is a button that opens the details (Enter and Space
+ * work as on any button); the action is its sibling, since a button cannot sit
+ * inside a button. The name wraps and takes priority; the role and the result
+ * clamp to two lines, with the full text in the tooltip and in the details.
+ */
+function CatalogRow({ icon, title, meta, description, action, onOpen }: {
+  icon: ReactNode; title: string; meta?: string; description: string; action: ReactNode; onOpen: () => void;
+}) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 8px', minWidth: 0, fontFamily: 'var(--cth-font-ui)' }}>
-      <span style={{ width: 40, height: 40, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>
-      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ display: 'flex', gap: 6, alignItems: 'baseline', minWidth: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--cth-ink-900)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
-          {meta && <span style={{ fontSize: 12, color: 'var(--cth-ink-500)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta}</span>}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', minWidth: 0, fontFamily: 'var(--cth-font-ui)' }}>
+      <button
+        type="button"
+        className="cth-store-row-open"
+        onClick={onOpen}
+        title={[title, meta, description].filter(Boolean).join('. ')}
+        aria-haspopup="dialog"
+        style={{
+          flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', border: 'none',
+          cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit'
+        }}
+      >
+        <span style={{ width: 40, height: 40, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span className="cth-store-clamp2" style={{ fontSize: 14, fontWeight: 600, lineHeight: '19px', color: 'var(--cth-ink-900)' }}>{title}</span>
+          {meta && <span className="cth-store-clamp2" title={meta} style={{ fontSize: 13, lineHeight: '18px', color: 'var(--cth-ink-700)' }}>{meta}</span>}
+          <span className="cth-store-clamp2" title={description} style={{ fontSize: 13, lineHeight: '18px', color: 'var(--cth-ink-500)' }}>{description}</span>
         </span>
-        <span title={description} style={{ fontSize: 13, color: 'var(--cth-ink-500)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{description}</span>
-      </span>
+      </button>
       {action}
     </div>
   );
@@ -156,7 +177,9 @@ function SkillLibrary() {
   const { t } = useTranslation();
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The failed install's id travels with the message, so one skill's error is not shown in another's dialog.
+  const [error, setError] = useState<{ id: string; message: string } | null>(null);
+  const [detail, setDetail] = useState<LibraryItem | null>(null);
   const load = useCallback(async () => {
     try { setItems(await window.cth.skillsLibrary()); } catch { setItems([]); }
   }, []);
@@ -165,16 +188,21 @@ function SkillLibrary() {
     setBusy(id); setError(null);
     try {
       const r = await window.cth.skillsInstallLibrary(id);
-      if (!r.ok) setError(r.error);
-    } catch (e) { setError((e as Error).message); }
+      if (!r.ok) setError({ id, message: r.error });
+    } catch (e) { setError({ id, message: (e as Error).message }); }
     setBusy(null);
     await load();
   };
   if (!items || items.length === 0) return null;
+  const countOf = (it: LibraryItem): string => it.kind === 'pack' && it.installed > 0 && it.installed < it.total
+    ? `${it.description} (${it.installed}/${it.total})`
+    : it.description;
+  // The row shows the live item, so the dialog's button follows an install that finishes while it is open.
+  const open = detail ? items.find((x) => x.id === detail.id) ?? detail : null;
   return (
     <>
       <SectionHead title={t('shell.library', 'Biblioteca')} count={items.length} />
-      {error && <div role="alert" style={{ margin: '4px 8px', fontFamily: 'var(--cth-font-ui)', fontSize: 13, color: 'var(--cth-coral)' }}>{error}</div>}
+      {error && <div role="alert" style={{ margin: '4px 8px', fontFamily: 'var(--cth-font-ui)', fontSize: 13, color: 'var(--cth-coral)' }}>{error.message}</div>}
       <div style={GRID}>
         {items.map((it) => (
           <CatalogRow
@@ -182,17 +210,34 @@ function SkillLibrary() {
             icon={<SkillGlyph category={it.category} />}
             title={it.name}
             meta={`${it.source} · ${it.license}`}
-            description={it.kind === 'pack' && it.installed > 0 && it.installed < it.total
-              ? `${it.description} (${it.installed}/${it.total})`
-              : it.description}
+            description={countOf(it)}
+            onOpen={() => setDetail(it)}
             action={<AddButton
-              label={t('shell.add', 'Adicionar')}
+              label={t('shell.add', 'Importar')}
               state={busy === it.id ? 'busy' : it.installed >= it.total ? 'done' : 'idle'}
               onClick={() => void install(it.id)}
             />}
           />
         ))}
       </div>
+      {open && (
+        <DetailsDialog
+          title={open.name}
+          eyebrow={open.kind === 'pack' ? t('shell.detailsView.skillPack', { n: open.total }) : undefined}
+          onClose={() => setDetail(null)}
+          primary={{
+            label: busy === open.id ? t('shell.adding', 'Importando…') : open.installed >= open.total ? t('shell.added', 'Importado') : t('shell.add', 'Importar'),
+            onClick: () => void install(open.id),
+            disabled: busy === open.id || open.installed >= open.total
+          }}
+        >
+          <DetailField label={t('shell.detailsView.skillDescription')}>{open.description || t('shell.detailsView.noDescription')}</DetailField>
+          <DetailField label={t('shell.detailsView.skillSource')}>{open.source}</DetailField>
+          <DetailField label={t('shell.detailsView.skillLicense')}>{open.license}</DetailField>
+          {open.upstream && <DetailField label={t('shell.detailsView.homepage')}><ExternalLink url={open.upstream}>{t('shell.detailsView.skillUpstream')}</ExternalLink></DetailField>}
+          {error && error.id === open.id && <div role="alert" style={{ fontSize: 13, color: 'var(--cth-coral)' }}>{error.message}</div>}
+        </DetailsDialog>
+      )}
     </>
   );
 }
@@ -210,9 +255,11 @@ function AgentTemplates() {
   const setAddAgentOpen = useStore((s) => s.setAddAgentOpen);
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<ReadonlySet<TemplateCategory>>(() => new Set());
+  const [detail, setDetail] = useState<AgentTemplate | null>(null);
   // The template's text in the app's language; the Portuguese of the data file when a key is missing.
   const tt = (tpl: AgentTemplate, field: 'name' | 'role' | 'result' | 'goal'): string => t(`agentTemplates.${tpl.id}.${field}`, tpl[field]);
   const pick = (tpl: AgentTemplate) => {
+    setDetail(null);
     enqueuePendingHires([templateManifest(tpl, { name: tt(tpl, 'name'), role: tt(tpl, 'role'), goal: tt(tpl, 'goal') })]);
     setAddAgentOpen(true);
   };
@@ -290,13 +337,46 @@ function AgentTemplates() {
                   title={tt(tpl, 'name')}
                   meta={tt(tpl, 'role')}
                   description={tt(tpl, 'result')}
-                  action={<AddButton label={t('shell.add', 'Adicionar')} state="idle" onClick={() => pick(tpl)} />}
+                  onOpen={() => setDetail(tpl)}
+                  action={<AddButton label={t('shell.add', 'Importar')} state="idle" onClick={() => pick(tpl)} />}
                 />
               ))}
             </div>
           </div>
         );
       })}
+      {detail && (
+        <DetailsDialog
+          title={tt(detail, 'name')}
+          eyebrow={catLabel(detail.category)}
+          onClose={() => setDetail(null)}
+          primary={{ label: t('shell.add', 'Importar'), onClick: () => pick(detail) }}
+          handoff
+        >
+          <DetailField label={t('shell.detailsView.role')}>{tt(detail, 'role')}</DetailField>
+          <DetailField label={t('shell.detailsView.result')}>{tt(detail, 'result')}</DetailField>
+          <DetailField label={t('shell.detailsView.goal')}><BriefingBox label={t('shell.detailsView.goal')} text={tt(detail, 'goal')} /></DetailField>
+          {isDraftForApproval(detail.goal) && <DetailNote>{t('shell.detailsView.draftNotice')}</DetailNote>}
+          <DetailField label={t('shell.detailsView.engine')}>{t('shell.detailsView.engineDefault')}</DetailField>
+          <SummaryRows rows={templateSummary(detail)} />
+          <p style={{ margin: 0, fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-500)' }}>{t('shell.detailsView.importNote')}</p>
+        </DetailsDialog>
+      )}
+    </>
+  );
+}
+
+/** A hire manifest the person chose from a file: shown in full before it fills the form. */
+function ManifestBody({ m }: { m: HireManifest }) {
+  const { t } = useTranslation();
+  const consent = validateHireManifest(m).consentRequired ?? [];
+  return (
+    <>
+      {m.description && <DetailField label={t('shell.detailsView.role')}>{m.description}</DetailField>}
+      {m.goal && <DetailField label={t('shell.detailsView.goal')}><BriefingBox label={t('shell.detailsView.goal')} text={m.goal} /></DetailField>}
+      {isDraftForApproval(m.goal) && <DetailNote>{t('shell.detailsView.draftNotice')}</DetailNote>}
+      <SummaryRows rows={manifestSummary(m, consent)} />
+      <p style={{ margin: 0, fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-500)' }}>{t('shell.detailsView.fileNote')}</p>
     </>
   );
 }
@@ -305,11 +385,55 @@ function AgentsPage({ onOpenAgent }: { onOpenAgent: (id: string) => void }) {
   const { t } = useTranslation();
   const agents = useStore((s) => s.agents);
   const setAddAgentOpen = useStore((s) => s.setAddAgentOpen);
+  const enqueuePendingHires = useStore((s) => s.enqueuePendingHires);
+  // Manifests read from a file, waiting for the person's look; the ones already confirmed wait in `accepted`.
+  const [review, setReview] = useState<HireManifest[]>([]);
+  const [accepted, setAccepted] = useState<HireManifest[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const picking = useRef(false);
+  const importBtn = useRef<HTMLButtonElement>(null);
+  const importFile = async () => {
+    if (picking.current) return;
+    setFileError(null); picking.current = true;
+    try {
+      // The system file dialog runs in the main process; the renderer never reads a path.
+      const res = await window.cth.importHireFiles();
+      // The main process words its errors in English: only the file names are shown, the reason stays out of the UI.
+      if (res.errors.length > 0) setFileError(t('shell.fileSkipped', { count: res.errors.length, files: res.errors.map(importErrorFile).join(' · ') }));
+      else if (!res.ok && res.error && res.error !== 'cancelled') setFileError(t('shell.fileFailed'));
+      setAccepted([]);
+      setReview(res.manifests);
+    } catch { setFileError(t('shell.fileFailed')); }
+    picking.current = false;
+  };
+  const finish = (list: HireManifest[]) => {
+    setReview([]); setAccepted([]); setFileError(null);
+    if (list.length > 0) { enqueuePendingHires(list); setAddAgentOpen(true); }
+  };
+  const current = review[0];
+  const step = (confirm: boolean) => {
+    if (!current) return;
+    const next = confirm ? [...accepted, current] : accepted;
+    const rest = review.slice(1);
+    if (rest.length === 0) finish(next); else { setAccepted(next); setReview(rest); }
+  };
+  const total = review.length + accepted.length;
   return (
     <Page
       title={t('shell.agents', 'Agentes')}
       subtitle={t('shell.agentsSubtitle', 'Sua equipe. Cada agente tem instruções, pasta e habilidades próprias.')}
       action={(
+        <span style={{ display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
+        <button
+          ref={importBtn}
+          onClick={() => void importFile()}
+          title={t('shell.importFromFileTitle')}
+          style={{
+            height: 34, padding: '0 14px', display: 'inline-flex', alignItems: 'center', cursor: 'pointer',
+            border: 'none', borderRadius: 'var(--cth-radius-md)', background: 'var(--cth-cream-200)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
+            color: 'var(--cth-ink-900)', fontFamily: 'var(--cth-font-ui)', fontSize: 14, fontWeight: 500
+          }}
+        >{t('shell.importFromFile', 'Importar de arquivo…')}</button>
         <button
           onClick={() => setAddAgentOpen(true)}
           style={{
@@ -318,8 +442,32 @@ function AgentsPage({ onOpenAgent }: { onOpenAgent: (id: string) => void }) {
             fontFamily: 'var(--cth-font-ui)', fontSize: 14, fontWeight: 500
           }}
         >{ShellIcon.plus(16)}{t('shell.newAgent', 'Novo agente')}</button>
+        </span>
       )}
     >
+      {fileError && (
+        <div role="alert" style={{ margin: '0 0 12px', display: 'flex', alignItems: 'flex-start', gap: 8, fontFamily: 'var(--cth-font-ui)', fontSize: 13, color: 'var(--cth-coral)' }}>
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{fileError}</span>
+          <button type="button" onClick={() => setFileError(null)} aria-label={t('shell.dismiss')} title={t('shell.dismiss')} style={{ flexShrink: 0, border: 'none', background: 'transparent', cursor: 'pointer', color: 'inherit', fontSize: 13 }}>✕</button>
+        </div>
+      )}
+      {current && (
+        <DetailsDialog
+          key={`${accepted.length}:${current.name}`}
+          returnFocusTo={importBtn}
+          title={current.name}
+          eyebrow={t('shell.importFromFile', 'Importar de arquivo…')}
+          // Closing cancels the whole batch, including the manifests already accepted on earlier steps (the footer note says so).
+          onClose={() => finish([])}
+          primary={{ label: t('shell.add', 'Importar'), onClick: () => step(true) }}
+          handoff={review.length === 1}
+          extra={total > 1 ? { label: t('shell.skip', 'Pular este'), onClick: () => step(false) } : undefined}
+          step={total > 1 ? t('shell.step', { n: accepted.length + 1, total }) : undefined}
+          note={total > 1 ? t('shell.closeCancelsBatch') : undefined}
+        >
+          <ManifestBody m={current} />
+        </DetailsDialog>
+      )}
       <AgentTemplates />
       <SectionHead title={t('shell.yourTeam', 'Sua equipe')} count={agents.length} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>

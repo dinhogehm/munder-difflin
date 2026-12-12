@@ -1,0 +1,17 @@
+/* Entrance of the Store details dialog: ease-out, under 250ms; opacity only when motion is reduced. */
+@keyframes cth-store-details-scrim { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cth-store-details-panel {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.cth-store-details-scrim { animation: cth-store-details-scrim 160ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.cth-store-details-panel { animation: cth-store-details-panel 200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .cth-store-details-panel { animation-name: cth-store-details-scrim; animation-duration: 120ms !important; }
+  .cth-store-details-scrim { animation-duration: 120ms !important; }
+}
+/* A catalog row's open button: the name wraps, the role and result clamp to two lines. */
+.cth-store-row-open { border-radius: var(--cth-radius-md); background: transparent; }
+.cth-store-row-open:hover { background: var(--cth-cream-50); }
+.cth-store-row-open:focus-visible { outline: 2px solid var(--cth-accent); outline-offset: 1px; }
+.cth-store-clamp2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
