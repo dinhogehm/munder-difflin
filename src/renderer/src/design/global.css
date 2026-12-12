@@ -124,6 +124,8 @@ canvas, img, svg { image-rendering: pixelated; image-rendering: crisp-edges; }
 /* Drag region for hidden inset title bar (mac) */
 .cth-titlebar-drag { -webkit-app-region: drag; }
 .cth-titlebar-nodrag { -webkit-app-region: no-drag; }
+/* Rail provider icons and their card: a focus ring that reads against the grey rail and the usage ring. */
+.cth-rail-provider:focus-visible, .cth-rail-card:focus-visible { outline: 2px solid var(--cth-ink-900); outline-offset: 2px; }
 /* Off the Mac the app's bar is the window's top row (design/windowChrome.ts): no inset for the traffic lights
    at the left, and the width of the system's window controls kept free at the right. */
 :root.cth-own-frame .cth-window-bar {

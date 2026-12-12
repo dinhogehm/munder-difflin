@@ -2480,7 +2480,35 @@
     "added": "Añadido",
     "library": "Biblioteca",
     "yourTeam": "Tu equipo",
-    "yourSkills": "Tus habilidades"
+    "yourSkills": "Tus habilidades",
+    "providers": {
+      "group": "Proveedores vinculados",
+      "aria": "{{provider}}, {{window}}: {{pct}}% usado",
+      "ariaNoReading": "{{provider}}: vinculado, sin lectura de uso",
+      "signedIn": "Sesión iniciada",
+      "keySaved": "Clave de API guardada",
+      "noReading": "Aún sin lectura. {{provider}} muestra sus cifras después de su próxima respuesta.",
+      "keyOnly": "{{provider}} está vinculado por una clave de API guardada. La app no puede leer sus límites de uso.",
+      "allReset": "Todas las ventanas se reiniciaron desde la última lectura. Una cifra nueva aparece tras la próxima respuesta.",
+      "windowReset": "Reiniciada",
+      "spendTitle": "Gasto medido aquí",
+      "spendValue": "{{usd}} estimados · {{tokens}} tokens",
+      "spendNote": "Medición de la propia app, desde que se abrió la app o se reinició el agente, sumando la sesión actual de cada agente. No es la factura del proveedor.",
+      "spendTokens": "{{tokens}} tokens",
+      "spendNoPrice": "La app no tiene precio para este proveedor, así que solo cuenta tokens.",
+      "spendNone": "La app aún no midió gasto de este proveedor.",
+      "creditTitle": "Crédito disponible",
+      "creditNone": "Sin datos de crédito",
+      "creditSubscription": "La app no lee un saldo en dinero para planes de suscripción. Valen los límites de arriba.",
+      "creditSubscriptionNoLimits": "La app no lee un saldo en dinero para planes de suscripción.",
+      "creditApiKey": "La app no consulta el saldo del proveedor para una clave de API.",
+      "creditNoSource": "La app no tiene fuente para el crédito de este proveedor.",
+      "neverUpdated": "Sin lectura de uso",
+      "failedRetry": "Haz clic en el icono para intentarlo de nuevo.",
+      "ariaStale": "lectura desactualizada o fallida",
+      "otherWindow": "Otra ventana",
+      "openConnection": "Abrir conexión"
+    }
   },
   "vault": {
     "kinds": {
