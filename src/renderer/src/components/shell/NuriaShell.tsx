@@ -45,7 +45,7 @@ export const ShellIcon = {
 function RailButton({ active, label, onClick, children }: { active?: boolean; label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
-      className="cth-titlebar-nodrag cth-tip"
+      className="cth-titlebar-nodrag cth-tip cth-tip-side"
       data-tip={label}
       aria-label={label}
       aria-current={active ? 'page' : undefined}

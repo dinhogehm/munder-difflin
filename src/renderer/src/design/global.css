@@ -169,6 +169,20 @@ canvas, img, svg { image-rendering: pixelated; image-rendering: crisp-edges; }
    — the default right:0 would run the bubble off toward the sidebar. */
 .cth-tip-left::after { left: 0; right: auto; }
 
+/* Side variant, for the icon rail on the window's left edge. The default bubble
+   opens below the control and grows leftwards, which on the rail leaves the
+   window. This one opens to the RIGHT of the control, vertically centred and 8px
+   away, so it never covers the next rail item. Centred with auto block margins
+   and fit-content height instead of a transform, so it lands on whole pixels. */
+.cth-tip-side::after {
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 8px);
+  right: auto;
+  margin-block: auto;
+  height: fit-content;
+}
+
 /* Wrapping variant. `nowrap` is right for a two-word title-bar hint and wrong
    for a sentence that has to say what a button actually does: at 60+ characters
    a nowrap bubble is wider than the panel it explains. */
@@ -265,6 +279,7 @@ canvas, img, svg { image-rendering: pixelated; image-rendering: crisp-edges; }
    pull one back toward the middle would push it further out instead. */
 [dir="rtl"] .cth-tip::after { right: auto; left: 0; }
 [dir="rtl"] .cth-tip-left::after { left: auto; right: 0; }
+[dir="rtl"] .cth-tip-side::after { left: auto; right: calc(100% + 8px); }
 
 /* A code span or block keeps its own direction wherever it appears, RTL page or
    not: reordering a shell command changes what it says. The markdown preview
