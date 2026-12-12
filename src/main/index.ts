@@ -123,6 +123,13 @@ import { apiKeyAllowed, createVault } from './vault';
 import { createAgentBrowsers } from './agentBrowser';
 import { vaultRoute, type CardAnswer } from './vaultFill';
 import { cancelOpenRouter, connectOpenRouter, createEngineLogins } from './providerLogin';
+// "Entrar com a Nuria" (design rev. 2): the session, the main-process gate and nuriaAuth:* IPC.
+import { createQuitSideEffects } from './quitSideEffects';
+import { isNuriaReady, nuriaAuth, nuriaMcpUpstream, nuriaMcpRouteAllows, nuriaPausedNotice, startNuriaAuth, whenNuriaReady } from './nuriaAuthHost';
+import { NURIA_MCP_CATALOG_ID, NURIA_MCP_RESOURCE } from '../shared/nuriaAuth';
+import { MCP_CATALOG as NURIA_CATALOG_LOOKUP } from '../shared/mcpCatalog';
+import { mcpEnabledFor } from '../shared/agentMcp';
+import { NURIA_SIGNED_OUT } from './nuriaGate';
 import * as nodePty from 'node-pty';
 import { CSV_MAX_BYTES } from '../shared/vaultCsv';
 import { randomUUID as vaultId } from 'node:crypto';
@@ -1354,6 +1361,8 @@ const engineModels = createEngineModels({
     : Promise.resolve('unknown'))
 });
 const integrationBroker = new IntegrationBroker({
+  // The Nuria gate: no broker port while nobody is signed in (design §3.2).
+  mayStart: () => isNuriaReady(),
   getRecord: integrations.getRecord,
   // 0.5.8: GET /integrations names the webhooks that bring messages in.
   webhooks: webhookListNow,
@@ -1367,7 +1376,24 @@ const integrationBroker = new IntegrationBroker({
   // 0.5.8 (hire-defaults-058): md-models. The engines, which are installed and signed in here, and their models.
   models: () => engineModels.read(),
   // 0.5.6: one line per call to an integration, for the Integrations Activity tab.
-  log: (event) => { try { hive.appendLog({ ...event, agentId: ptyToAgent.get(event.agentId) ?? event.agentId }); } catch { /* hive not bootstrapped yet */ } }
+  log: (event) => { try { hive.appendLog({ ...event, agentId: ptyToAgent.get(event.agentId) ?? event.agentId }); } catch { /* hive not bootstrapped yet */ } },
+  // "Entrar com a Nuria" (design §4): /nuria/mcp, with the session's token
+  // injected per request. The agent (the token's pty id) needs the person's
+  // opt-in on the session AND its catalog grant (mcpDefaults / agentMcp).
+  nuriaMcp: {
+    get upstream() { return nuriaMcpUpstream() ?? NURIA_MCP_RESOURCE; },
+    // The catalog grant first; then, with a live session, the opt-in and the
+    // granted scope. Signed out or ended: through to token(), which answers
+    // 403 nuria_signed_out / nuria_reauth_required (shared mcpRouteAllows).
+    allowed: (workerId) => {
+      const entry = NURIA_CATALOG_LOOKUP.find((e) => e.id === NURIA_MCP_CATALOG_ID);
+      if (!entry) return false;
+      const cfg = readConfig();
+      return nuriaMcpRouteAllows(mcpEnabledFor(entry, cfg.mcpDefaults, cfg.agentMcp, ptyToAgent.get(workerId) ?? workerId));
+    },
+    token: () => nuriaAuth()?.getAccessToken() ?? Promise.resolve({ ok: false as const, error: 'signed_out' as const }),
+    unauthorized: (gen) => nuriaAuth()?.handleUnauthorized(gen) ?? Promise.resolve({ ok: false as const, error: 'signed_out' as const })
+  }
 });
 /** Every running agent may reach every enabled integration. */
 const brokerGrants = new BrokerGrants(integrationBroker, () => integrations.enabledIds());
@@ -1410,7 +1436,13 @@ function agentSecretsRequest(workerId: string, route: 'list' | 'read', body: unk
  *  fills the app does in it (vaultFill.ts). The token's pty id maps to the
  *  agent; every use is logged by agent, item and site, never a value. */
 const agentBrowsers = createAgentBrowsers({ dir: join(app.getPath('userData'), 'browsers') });
-app.on('will-quit', () => agentBrowsers.stopAll());
+/** The last steps every quit owes (agent browsers, engine logins, token use,
+ *  the office number, the floor lock). `will-quit` runs them; the Nuria
+ *  sign-out, which leaves through app.exit() and so skips will-quit, runs the
+ *  same list itself (./quitSideEffects.ts). */
+const quitSideEffects = createQuitSideEffects();
+app.on('will-quit', () => quitSideEffects.runAll());
+quitSideEffects.add('agentBrowsers', () => agentBrowsers.stopAll());
 function agentVaultRequest(workerId: string, action: string, body: unknown): Promise<{ status: number; body: unknown }> {
   const agentId = ptyToAgent.get(workerId) ?? workerId;
   return vaultRoute(agentId, action, body, {
@@ -2112,6 +2144,9 @@ function clearMissionTimers(): void {
  *  arming watch below calls it whenever what is saved stops matching what is
  *  armed, whichever door saved it. */
 function syncMissions(): void {
+  // The Nuria gate (design §3.2): no mission is armed while nobody is signed
+  // in, whichever door asked (a save, a resume); the bootstrap arms them later.
+  if (!isNuriaReady()) return;
   missionScheduler.sync();
 }
 
@@ -3051,6 +3086,8 @@ async function startSlackServer(): Promise<{ ok: boolean; url?: string; error?: 
   }
   slackServer?.stop();
   slackServer = new SlackWebhookServer({
+    // The Nuria gate again, inside the server: no port, no tunnel while signed out.
+    mayStart: () => isNuriaReady(),
     port: cfg.slackPort && cfg.slackPort > 0 ? cfg.slackPort : 3847,
     signingSecret: cfg.slackSigningSecret,
     channelId: resolveSlackChannels(cfg),
@@ -3387,6 +3424,9 @@ function slackLog(event: string, detail?: Record<string, unknown>): void {
  *  failure is owed another try while the switch is on. A refusal over a
  *  missing field is not: nothing changes until the person fills it in. */
 async function startSlackIngestion(): Promise<{ ok: boolean; url?: string; error?: string }> {
+  // The Nuria gate (design §3.2): every way in (auto-start, slack:start, a
+  // config reconcile, the retry) is refused while nobody is signed in.
+  if (!isNuriaReady()) return { ok: false, error: NURIA_SIGNED_OUT };
   slackStartsInFlight += 1;
   try {
     const r = await startSlackWay();
@@ -3419,6 +3459,8 @@ async function startSlackWay(): Promise<{ ok: boolean; url?: string; error?: str
   // every channel the bot is in; a direct message is taken either way.
   const channels = resolveSlackChannels(cfg);
   const common = {
+    // The Nuria gate again, inside each transport: no call while signed out.
+    mayStart: () => isNuriaReady(),
     botToken: cfg.slackBotToken as string,
     stateFile: slackPollStatePath(),
     onMessage: onSlackTransportMessage,
@@ -3953,6 +3995,10 @@ function stopWebhookDoneObserver(): void {
  *  every other endpoint's caller. The public tunnel is opened only here — never
  *  on a default; a webhook reaches the wire only once the operator enables it. */
 async function startWebhookServer(): Promise<{ ok: boolean; url?: string; error?: string }> {
+  // The Nuria gate (design §3.2): no listener and no public tunnel while
+  // nobody is signed in, whichever path asked (auto-start, webhook:start, a
+  // config reconcile).
+  if (!isNuriaReady()) return { ok: false, error: NURIA_SIGNED_OUT };
   const endpoints = enabledWebhookEndpoints();
   if (endpoints.length === 0) return { ok: false, error: 'no enabled webhook endpoints' };
   if (webhookServer) {
@@ -3962,6 +4008,8 @@ async function startWebhookServer(): Promise<{ ok: boolean; url?: string; error?
   pruneHeldTokens();
   const cfg = readConfig();
   const server = new WebhookServer({
+    // The Nuria gate again, inside the server: no port, no tunnel while signed out.
+    mayStart: () => isNuriaReady(),
     port: cfg.webhookPort && cfg.webhookPort > 0 ? cfg.webhookPort : WEBHOOK_DEFAULT_PORT,
     endpoints,
     onMessage: handleWebhookMessage,
@@ -4120,8 +4168,15 @@ async function handleHireLink(link: string): Promise<void> {
   deliverHire(res.manifest);
   analytics.trackFeature('hire_install');
 }
+/** Hire links that arrived while nobody was signed in (design §3.2): kept in
+ *  order and replayed once a session appears, never shown behind the door. */
+const hireLinksWaitingForNuria: string[] = [];
 function handleDeepLink(link: string): void {
-  void handleHireLink(link);
+  if (isNuriaReady()) { void handleHireLink(link); return; }
+  if (hireLinksWaitingForNuria.length < 10) hireLinksWaitingForNuria.push(link);
+  whenNuriaReady('hireLinks', () => {
+    for (const l of hireLinksWaitingForNuria.splice(0)) void handleHireLink(l);
+  });
 }
 
 // Register the protocol. In dev (electron .) Windows needs the explicit
@@ -4235,7 +4290,7 @@ if (gotInstanceLock) {
     officeTimer = setInterval(applyOfficeLabel, 4000);
   });
   app.on('browser-window-created', () => setImmediate(applyOfficeLabel));
-  app.on('will-quit', () => { if (officeTimer) clearInterval(officeTimer); releaseFloorNumber(sharedDataDir(), process.pid); });
+  quitSideEffects.add('officeNumber', () => { if (officeTimer) clearInterval(officeTimer); releaseFloorNumber(sharedDataDir(), process.pid); });
 }
 
 /**
@@ -5209,7 +5264,7 @@ const engineLogins = createEngineLogins({
   emit: (s) => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('engineLogin:event', s); },
   onEnded: (provider) => engineModels.forget(provider)
 });
-app.on('will-quit', () => engineLogins.stopAll());
+quitSideEffects.add('engineLogins', () => engineLogins.stopAll());
 const engineProvider = (p: unknown): AgentProvider | null =>
   typeof p === 'string' && AGENT_PROVIDER_PRESETS.some((x) => x.id === p && x.id !== 'custom') ? (p as AgentProvider) : null;
 ipcMain.handle('engines:list', async () => {
@@ -5466,7 +5521,7 @@ function updateLocalConfig(patch: Partial<HarnessConfig>): HarnessConfig {
   if (patch && 'ticketPrefix' in patch) hive.setTicketPrefix(patch.ticketPrefix);
   if (!hiveWasEnabled && hive.enabled()) {
     console.log('[hive] harnessHome configured — bootstrapping hive services');
-    try { bootstrapHiveServices(); } catch (e) { console.error('[hive] bootstrap after onboarding:', e); }
+    try { whenNuriaReady('hive', bootstrapHiveServices); } catch (e) { console.error('[hive] bootstrap after onboarding:', e); }
   }
   return next;
 }
@@ -5584,10 +5639,10 @@ ipcMain.handle('config:changeHome', async (_evt, payload: unknown) => {
     } catch (e) {
       // Copy failed: recover IN PLACE against the unchanged old home (config never
       // repointed) so the user loses nothing, and surface the error — no relaunch.
-      bootstrapHiveServices();
-      const cfg = readConfig();
-      if (cfg.slackEnabled) void startSlackIngestion();
-      reconcileWebhookServer();
+      // Behind the Nuria gate like every other start (design §3.2).
+      whenNuriaReady('hive', bootstrapHiveServices);
+      if (readConfig().slackEnabled) whenNuriaReady('slack', () => { void startSlackIngestion(); });
+      whenNuriaReady('webhook', reconcileWebhookServer);
       return { ok: false, error: `Could not copy data: ${e instanceof Error ? e.message : String(e)}` };
     }
   }
@@ -6178,6 +6233,14 @@ ipcMain.handle('drop:saveFile', async (_evt, name: unknown, bytes: unknown) => {
  *  disk goes with it), everything already on disk stays, then the app exits. */
 function teardownAndQuit(): void {
   allowQuit = true;
+  teardownServices();
+  try { ptyManager.killAll(); } catch (e) { console.error('[quit] killAll:', e); }
+  app.quit();
+}
+/** Every service a quit stops, in the quit's order, without quitting: shared
+ *  by teardownAndQuit and the Nuria sign-out (which relaunches instead). */
+function teardownServices(): void {
+  allowQuit = true;
   for (const ptyId of ptyToAgent.keys()) keepDemandScreen(ptyId);
   // Each teardown step is best-effort: a throw here (e.g. a dying child or a
   // half-torn-down socket) must never abort the quit or pop a crash dialog.
@@ -6200,8 +6263,23 @@ function teardownAndQuit(): void {
   try { stopCodexSessionPrune(); } catch (e) { console.error('[quit] stopCodexSessionPrune:', e); }
   try { persist.close(); } catch (e) { console.error('[quit] persist.close:', e); }
   try { hive.stopAllProxyBridges(); } catch (e) { console.error('[quit] stopAllProxyBridges:', e); }
-  try { ptyManager.killAll(); } catch (e) { console.error('[quit] killAll:', e); }
-  app.quit();
+}
+
+/** The work `will-quit` does after the services stop, capped: the hive's
+ *  last commit scan (with its app-quit log line) and every Codex daemon.
+ *  A relaunch through app.exit() skips will-quit, so the sign-out runs it. */
+function drainForQuit(o: { capMs: number }): Promise<void> {
+  const quitStarted = Date.now();
+  // The hive commit queue (0.5.5): a last whole scan, waiting at most 5 s,
+  // then an app-quit line in log.jsonl so a clean quit can be told from a
+  // crash. Anything the scan did not reach is on disk, and the scan at the
+  // next start commits it.
+  const hiveDrained = hive.drainCommitsForQuit().then(
+    (drained) => { try { hive.appendLog({ kind: 'app-quit', commitsDrained: drained, ms: Date.now() - quitStarted }); } catch { /* best-effort */ } },
+    () => { try { hive.appendLog({ kind: 'app-quit', commitsDrained: false, ms: Date.now() - quitStarted }); } catch { /* best-effort */ } }
+  );
+  const cap = new Promise<void>((r) => setTimeout(r, o.capMs));
+  return Promise.race([Promise.all([hiveDrained, codexDaemons.stopAll(Math.min(2_500, o.capMs))]).then(() => undefined, () => undefined), cap]);
 }
 /** The first read of this window's visibility (the floor asks on mount, after
  *  it subscribes to 'window:visibility'). Answered from main's per-window state,
@@ -6573,7 +6651,7 @@ import { TokenUsage } from './tokenUsage';
 import { LiveCountGuard } from './liveCount';
 import { overLimits, periodStart } from '../shared/tokenLimits';
 // 0.5.6: the last minute of token use, which the beat writes at most once a minute.
-app.on('will-quit', () => { try { tokenUsage.flush(Date.now(), true); } catch { /* noop */ } });
+quitSideEffects.add('tokenUsage', () => tokenUsage.flush(Date.now(), true));
 
 ipcMain.handle('webhooks:list', async () => {
   automationArming?.check();
@@ -7870,7 +7948,7 @@ const floorGateDeps = (): FloorGateDeps => ({
   ensureHome: ensureHarnessHome,
   writeHome: (home) => { writeConfig({ harnessHome: home }); }
 });
-registerFloorIpc(floorGateDeps());
+registerFloorIpc(floorGateDeps(), (fn) => quitSideEffects.add('floorLock', fn));
 
 // B23 part 2: the spawn behind the picker. The same binary, its own data
 // folder under the main install's `floors/`, the main install's folder as the
@@ -7894,8 +7972,41 @@ setFloorSpawner(({ harnessHome }) => {
   });
 });
 
+/** Hive roots whose leftover Codex daemons this run already swept. */
+const codexSweptRoots = new Set<string>();
+
+/** Codex daemons a crash, a force quit or an older build left for this
+ *  hive's agents, once per hive per run. It needs no Nuria session, so it
+ *  runs before the gate too (design §2.4): a daemon that survived anything is
+ *  reaped even while the door is showing. Call only while this process holds
+ *  the hive's floor lock (acquireFloorAtBoot), so no other app runs them; a
+ *  live agent is skipped. In the background. */
+function sweepCodexOrphans(): void {
+  try {
+    const root = hive.root();
+    if (!root || codexSweptRoots.has(root)) return;
+    codexSweptRoots.add(root);
+    const cli = async (): Promise<{ executable: string; env: NodeJS.ProcessEnv }> => {
+      const PATH = await shellPathReady();
+      return { executable: resolveCliCommand('codex'), env: { ...process.env, PATH } };
+    };
+    void codexDaemons.sweep({ hiveRoot: root, live: new Set(ptyToAgent.values()), cli })
+      .catch((e) => console.error('[codex-daemon] launch sweep failed:', e));
+  } catch (e) { console.error('[codex-daemon] launch sweep failed:', e); }
+}
+
+/** Anything that runs on its own while the app is open: an enabled mission
+ *  schedule, Slack, or an enabled webhook endpoint (D2's paused notice). */
+function automationsConfigured(): boolean {
+  const cfg = readConfig();
+  return (cfg.missions ?? []).some((m) => m.enabled) || cfg.slackEnabled === true || enabledWebhookEndpoints().length > 0;
+}
+
 function bootstrapHiveServices(): void {
   if (!hive.enabled()) return;
+  // The Nuria gate (design §3.2): nothing hive-bound starts while nobody is
+  // signed in. Whoever called this directly is queued, not dropped.
+  if (!isNuriaReady()) { whenNuriaReady('hive', bootstrapHiveServices); return; }
   // 0.5.3, B23: one floor per hive. A hive another live floor holds is refused
   // here with a dialog, and the process relaunches on another folder or quits;
   // nothing below may start against it (the hook server would steal that
@@ -7948,20 +8059,9 @@ function bootstrapHiveServices(): void {
   // with no live PTY stopped. See src/shared/agentLive.ts.
   captureBootGate();
   markStoppedAtBoot(); // #57/#58: no live PTY means stopped, never archived (0.5.8)
-  // Codex daemons a crash, a force quit or an older build left for this
-  // hive's agents. This floor holds the hive (acquireFloorAtBoot), so no other
-  // app runs them; a live agent is skipped. In the background.
-  try {
-    const root = hive.root();
-    if (root) {
-      const cli = async (): Promise<{ executable: string; env: NodeJS.ProcessEnv }> => {
-        const PATH = await shellPathReady();
-        return { executable: resolveCliCommand('codex'), env: { ...process.env, PATH } };
-      };
-      void codexDaemons.sweep({ hiveRoot: root, live: new Set(ptyToAgent.values()), cli })
-        .catch((e) => console.error('[codex-daemon] launch sweep failed:', e));
-    }
-  } catch (e) { console.error('[codex-daemon] launch sweep failed:', e); }
+  // Codex daemons an earlier run left (once per hive; the launch already
+  // swept before the gate when the hive was known then).
+  sweepCodexOrphans();
   // One whole scan of the hive, with the untracked cache off (0.5.5 commit
   // queue): it commits whatever changed while the app was closed or after a
   // crash, and the launch writes above with it. In the background; the start
@@ -8290,6 +8390,14 @@ function healthCheckPtys(reason: string, awayMs: number | null): void {
  *  collapse safely (clear-then-arm everywhere; at most one catch-up fire). */
 function onSystemResume(reason: string): void {
   console.log(`[power] ${reason} — re-arming scheduler, beats, router, keep-awake`);
+  // The Nuria session's refresh timer froze too: refresh now if it came due.
+  try { nuriaAuth()?.nudge(); } catch (e) { console.error('[power] nuria refresh on resume', e); }
+  // Signed out (the door is showing): nothing hive-bound was started, so a
+  // wake must not start the router, missions or Slack either (design §3.2).
+  if (!isNuriaReady()) {
+    try { syncKeepAwake(); } catch (e) { console.error('[power] syncKeepAwake on resume', e); }
+    return;
+  }
   try { syncMissions(); } catch (e) { console.error('[power] syncMissions on resume', e); }
   // Same freeze, same catch-up: the context timers honour elapsed-time-since-last-
   // run, so a compact/clear that came due while the machine slept fires ONCE here
@@ -8398,8 +8506,52 @@ app.whenReady().then(() => {
   // links its page; releases are source only, so nothing is downloaded or
   // installed. A floor never checks: the app that opened it already does.
   if (!isFloorProcess()) initUpdateNotice(() => liveWebContents());
-  // Bootstrap the hive (if harnessHome is configured) and start the message router.
-  bootstrapHiveServices();
+  // "Entrar com a Nuria" (design rev. 2, §3.2): read the stored session (no
+  // network), open the gate when there is one, and register nuriaAuth:* IPC,
+  // all before the first window. A floor's gate follows the main install's
+  // session beacon instead, and the floor closes itself when main signs out.
+  startNuriaAuth({
+    focusWindow: () => {
+      const w = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+      if (!w) return;
+      if (w.isMinimized()) w.restore();
+      w.show();
+      w.focus();
+      if (process.platform === 'darwin') app.focus({ steal: true });
+    },
+    confirmIdeEdits: () => confirmLosingIdeEdits(mainWindow, ideDirtyByWindow.total()),
+    floorsOpen: () => liveOfficeCount(sharedDataDir(), pidAlive) > 1,
+    allowQuit: () => { allowQuit = true; },
+    killAll: () => ptyManager.killAll(),
+    teardownServices,
+    quitSideEffects: () => quitSideEffects.runAll(),
+    drainForQuit,
+    floorQuit: teardownAndQuit,
+    // The post-login card (D4): the orchestrator's own grant, or the floor default.
+    writeMcpConsent: (choice) => {
+      if (choice === 'god') {
+        let godId = 'god';
+        try { godId = hive.registry().godId ?? 'god'; } catch { /* hive not set up yet */ }
+        setAgentMcp(godId, NURIA_MCP_CATALOG_ID, true);
+      } else {
+        writeConfig({ mcpDefaults: { ...(readConfig().mcpDefaults ?? {}), [NURIA_MCP_CATALOG_ID]: { enabled: true } } });
+      }
+    },
+    track: (event, props) => analytics.track(event, props)
+  });
+  // Codex daemons an earlier run left need no session: reap them before the
+  // gate (design §2.4), holding the hive's floor lock as the bootstrap does.
+  if (hive.enabled() && acquireFloorAtBoot(floorGateDeps())) sweepCodexOrphans();
+  // Bootstrap the hive (if harnessHome is configured) and start the message
+  // router, now or once a Nuria session appears.
+  whenNuriaReady('hive', bootstrapHiveServices);
+  // D2: an install that runs automations says, once, that they wait for a sign-in.
+  if (!isNuriaReady() && automationsConfigured()) {
+    try {
+      const n = nuriaPausedNotice();
+      if (Notification.isSupported()) new Notification({ title: n.title, body: n.body }).show();
+    } catch (e) { console.error('[nuria-gate] paused notice:', e); }
+  }
   // The Graphics mode this run started with, and what Chromium made of it.
   logGraphicsWhenKnown(app, graphicsAtStartup, (row) => hive.appendLog(row));
   // Survive sleep/lock. macOS freezes libuv timers during true system sleep, so a
@@ -8423,22 +8575,24 @@ app.whenReady().then(() => {
   // changes per restart, so the user re-pastes it via Settings → Start.
   // 0.4.11: whichever of the three ways is chosen; the readiness check inside
   // says what is missing instead of silently doing nothing.
-  const slackCfg = readConfig();
-  if (slackCfg.slackEnabled) {
+  // Behind the Nuria gate: both run now, or once a session appears (§3.2).
+  whenNuriaReady('slack', () => {
+    if (!readConfig().slackEnabled) return;
     void startSlackIngestion().then((r) => {
       if (!r.ok) console.error('[slack] auto-start failed:', r.error);
       else console.log(`[slack] ${resolveSlackMode(readConfig())} started`, r.url ? `(tunnel: ${r.url})` : '');
     });
-  }
+  });
   // Auto-start the generic webhook only for endpoints the user has explicitly
   // enabled (each with its own secret) — never a default-on public surface.
   // Opt-in, like Slack; an install with no enabled endpoint opens no tunnel.
-  if (enabledWebhookEndpoints().length > 0) {
+  whenNuriaReady('webhook', () => {
+    if (enabledWebhookEndpoints().length === 0) return;
     void startWebhookServer().then((r) => {
       if (!r.ok) console.error('[webhook] auto-start failed:', r.error);
       else console.log('[webhook] listening', r.url ? `(tunnel: ${r.url})` : '(no tunnel)');
     });
-  }
+  });
   // The Dock click. Count the APP'S windows (primary + floors), not every
   // BrowserWindow. ONE CLICK ON THE DOCK ICON REACHES THE WINDOW (0.5.6): the
   // window the person last used is brought forward, the way a second launch
@@ -8512,21 +8666,13 @@ app.on('will-quit', (e) => {
   analyticsFlushed = true;
   e.preventDefault();
   const finish = (): void => app.exit(0);
-  // The hive commit queue (0.5.5): a last whole scan, waiting at most 5 s,
-  // then an app-quit line in log.jsonl so a clean quit can be told from a
-  // crash. Anything the scan did not reach is on disk, and the scan at the
-  // next start commits it.
-  const quitStarted = Date.now();
-  const hiveDrained = hive.drainCommitsForQuit().then(
-    (drained) => { try { hive.appendLog({ kind: 'app-quit', commitsDrained: drained, ms: Date.now() - quitStarted }); } catch { /* best-effort */ } },
-    () => { try { hive.appendLog({ kind: 'app-quit', commitsDrained: false, ms: Date.now() - quitStarted }); } catch { /* best-effort */ } }
-  );
+  // The hive's last commit scan and every Codex daemon (drainForQuit, shared
+  // with the Nuria sign-out), next to the analytics flush.
   Promise.all([
     Promise.race([
       analytics.endSession(),
       new Promise<void>((r) => setTimeout(r, 1200))
     ]),
-    hiveDrained,
-    codexDaemons.stopAll(2_500)
+    drainForQuit({ capMs: 6_000 })
   ]).then(finish, finish);
 });

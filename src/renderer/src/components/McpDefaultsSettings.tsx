@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HarnessConfig } from '@/store/config';
 import { MCP_CATALOG, type McpTier } from '@shared/mcpCatalog';
+import { NURIA_MCP_CATALOG_ID, nuriaMcpGrant, sessionAllowsMcp } from '@shared/nuriaAuth';
+import { useStore } from '@/store/store';
+import { useResolvedGodName } from '@/hooks/useResolvedGodName';
+import { useNuriaAuth } from '@/components/nuria/useNuriaAuth';
+import '@/components/nuria/nuria.css';
 
 export interface McpDefaultsSettingsProps {
   config: HarnessConfig;
@@ -48,7 +53,22 @@ export function McpDefaultsSettings({ config }: McpDefaultsSettingsProps) {
     }
   };
 
-  const byTier = (tier: McpTier) => MCP_CATALOG.filter((e) => e.tier === tier);
+  // Nuria is not a "needs a key" server: it uses this app's session, and its
+  // consent lives in Settings → Conta Nuria (D4). It gets its own row below.
+  const byTier = (tier: McpTier) => MCP_CATALOG.filter((e) => e.tier === tier && e.id !== NURIA_MCP_CATALOG_ID);
+  const nuriaEntry = MCP_CATALOG.find((e) => e.id === NURIA_MCP_CATALOG_ID);
+  const nuria = useNuriaAuth();
+  const godId = useStore((s) => s.agents.find((a) => a.isGod)?.id);
+  const godName = useResolvedGodName();
+  /** The real grant, as Conta Nuria says it: off unless the session allows it. */
+  const nuriaGrantText = (): string => {
+    if (!sessionAllowsMcp(nuria)) return t('nuriaAuth.mcpRow.off');
+    const g = nuriaMcpGrant(config, godId);
+    if (g.grant === 'all') return t('nuriaAuth.account.mcpOnAll');
+    if (g.grant === 'god') return t('nuriaAuth.account.mcpOnGod', { godName });
+    if (g.grant === 'some') return t('nuriaAuth.account.mcpOnSome', { count: g.count });
+    return t('nuriaAuth.account.mcpOnNone');
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -103,7 +123,7 @@ export function McpDefaultsSettings({ config }: McpDefaultsSettingsProps) {
                         }}>{entry.id}</code>
                       </span>
                       <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)', wordBreak: 'break-word' }}>
-                        {entry.description}
+                        {t(`mcpCatalog.${entry.id}.description`, { defaultValue: entry.description })}
                       </span>
                     </div>
                     <button
@@ -134,6 +154,44 @@ export function McpDefaultsSettings({ config }: McpDefaultsSettingsProps) {
           </div>
         );
       })}
+
+      {nuriaEntry && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-nuria-mcp-row>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <span style={{ fontFamily: 'var(--cth-font-display)', fontSize: 8, lineHeight: '12px', color: 'var(--cth-ink-500)', textTransform: 'uppercase' }}>
+              {t('nuriaAuth.mcpRow.group')}
+            </span>
+            <span style={{ fontSize: 11, lineHeight: '15px', color: 'var(--cth-ink-400, var(--cth-ink-500))' }}>
+              {t('nuriaAuth.mcpRow.groupNote')}
+            </span>
+          </div>
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '7px 10px',
+            background: 'var(--cth-paper-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)'
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1, minWidth: 0 }}>
+              <span style={{ fontSize: 12, lineHeight: '18px', color: 'var(--cth-ink-900)', fontWeight: 600 }}>
+                {nuriaEntry.label}
+                <code style={{ marginLeft: 6, fontFamily: 'var(--cth-font-mono)', fontSize: 11, color: 'var(--cth-ink-500)', fontWeight: 400 }}>{nuriaEntry.id}</code>
+              </span>
+              <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)', wordBreak: 'break-word' }}>
+                {t(`mcpCatalog.${nuriaEntry.id}.description`, { defaultValue: nuriaEntry.description })}
+              </span>
+              <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-900)' }} data-nuria-mcp-grant>
+                {nuriaGrantText()}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="nuria-link nuria-link--app"
+              style={{ flexShrink: 0, fontSize: 12 }}
+              onClick={() => window.dispatchEvent(new CustomEvent('cth:open-settings', { detail: { section: 'Account' } }))}
+            >
+              {t('nuriaAuth.mcpRow.open')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {note && (
         <span style={{ fontSize: 12, color: 'var(--cth-mint)' }}>{note}</span>

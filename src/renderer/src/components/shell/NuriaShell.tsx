@@ -9,6 +9,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StatusKind } from '../PixelBadge';
+import { useNuriaAuth } from '../nuria/useNuriaAuth';
+import { NuriaAccountButton } from '../nuria/NuriaShellBits';
 
 export type ShellView = 'agents' | 'store';
 export type StoreSection = 'apps' | 'agents' | 'skills';
@@ -73,6 +75,10 @@ export function IconRail({
   onToggleList: () => void;
 }) {
   const { t } = useTranslation();
+  // The Nuria account (design §2.5): at the bottom of the rail, with its
+  // offline (amber) and expired (red) dot. Opens Settings → Conta Nuria.
+  const nuria = useNuriaAuth();
+  const showAccount = !!nuria && !nuria.floorWaitMain && (nuria.status === 'signedIn' || nuria.reason === 'expired');
   return (
     <nav style={{
       width: RAIL_WIDTH, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -84,6 +90,11 @@ export function IconRail({
       <RailButton label={listHidden ? t('fullscreenTerminal.showAgentList') : t('fullscreenTerminal.hideAgentList')} onClick={onToggleList}>{ShellIcon.sidebar()}</RailButton>
       <RailButton label={dark ? t('fullscreenTerminal.lightTheme') : t('fullscreenTerminal.darkTheme')} onClick={onToggleTheme}>{dark ? ShellIcon.sun() : ShellIcon.moon()}</RailButton>
       <RailButton label={t('shell.settings', 'Configurações')} onClick={onSettings}>{ShellIcon.settings()}</RailButton>
+      {showAccount && nuria && (
+        <div style={{ width: 36, height: 36, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
+          <NuriaAccountButton state={nuria} place="rail" />
+        </div>
+      )}
     </nav>
   );
 }

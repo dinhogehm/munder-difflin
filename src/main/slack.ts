@@ -97,6 +97,10 @@ export function withSlackContext(msg: SlackInboundMessage, ev: { user?: unknown 
 }
 
 export interface SlackWebhookServerOptions {
+  /** The Nuria gate (main/nuriaGate.ts): when it answers false, start()
+   *  binds no port, opens no tunnel and makes no call, and answers
+   *  `nuria_signed_out`. Absent: starts as it always did. */
+  mayStart?: () => boolean;
   /** Local TCP port the HTTP server binds to (and the tunnel forwards to). */
   port: number;
   /** Slack app signing secret (Basic Information → Signing Secret). Required. */
@@ -180,7 +184,10 @@ export class SlackWebhookServer {
    *  sends both for one @-mention), and absorbs Slack's retry of un-acked events. */
   private readonly seenEvents: _ISeenEvents = new _SeenEvents();
 
+  private readonly mayStart?: () => boolean;
+
   constructor(opts: SlackWebhookServerOptions) {
+    this.mayStart = opts.mayStart;
     this.port = opts.port;
     this.requestedPort = opts.port;
     this.tunnelOpener = opts.openTunnel;
@@ -198,6 +205,7 @@ export class SlackWebhookServer {
    * the tunnel error without a URL.
    */
   async start(): Promise<{ ok: boolean; url?: string; error?: string; port?: number; movedFrom?: number }> {
+    if (this.mayStart && !this.mayStart()) return { ok: false, error: 'nuria_signed_out' };
     if (this.server) return { ok: false, error: 'already running' };
     if (!this.signingSecret) return { ok: false, error: 'missing signing secret' };
     let movedFrom: number | undefined;

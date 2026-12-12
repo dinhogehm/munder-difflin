@@ -35,6 +35,17 @@ The events:
 | `message_sent` | `surface` — one of `terminal`, `composer`, `steer`, `hive` | Each time **you** send a message to an agent. A count of messages and nothing else: the message itself is never read, measured, or hashed |
 | `feature_used` | `feature` — one of `slack_trigger`, `webhook_trigger`, `hire_install`, `voice_dictation` | At most once per feature per app session |
 | `session_ended` | `duration_bucket` — one of `<5m`, `5-30m`, `30m-2h`, `2-8h`, `8h+` | On quit (coarse bucket, never raw duration) |
+| `nuria_login_shown` | — | Once per app start, when the "Entrar com a Nuria" screen is drawn |
+| `nuria_login_started` | — | A Nuria sign-in begins (the browser is opened) |
+| `nuria_login_succeeded` | — | A Nuria sign-in finished with a session |
+| `nuria_login_failed` | `code` — one of `timeout`, `network`, `server`, `denied`, `expiredCode`, `clientRejected`, `issMismatch`, `badResponse`, `unknown` | A Nuria sign-in ended without a session |
+| `nuria_login_cancelled` | — | The person cancelled a Nuria sign-in in the app |
+| `nuria_session_expired` | — | Nuria ended the session (the app asks to sign in again) |
+| `nuria_mcp_consent` | `choice` — one of `none`, `god`, `all` | The person answered "let agents read your Nuria account?" |
+
+The Nuria events never carry account data: no email, name, workspace, account
+id, token, code or address. They say only that a step of the sign-in happened,
+and for a failure which fixed reason.
 
 ### About `message_sent`
 

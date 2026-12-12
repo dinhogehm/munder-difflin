@@ -1,4 +1,12 @@
 {
+  "mcpGrants": {
+    "title": "Per agent"
+  },
+  "mcpCatalog": {
+    "nuria": {
+      "description": "Reads your Nuria account: tickets, helpdesk, knowledge base, catalog and surveys. Read only, with this app's session; the agent never sees the token. Includes your customers' personal data."
+    }
+  },
   "common": {
     "on": "on",
     "off": "off",
@@ -219,7 +227,9 @@
       "agentsModels": "Agents & Models",
       "autonomyBudgets": "Autonomy & Budgets",
       "voice": "Orchestrator's voice",
-      "memoryKnowledge": "Memory & Knowledge"
+      "memoryKnowledge": "Memory & Knowledge",
+      "account": "Nuria account",
+      "mcpServers": "MCP Servers"
     },
     "changeHome": {
       "newHome": "New home folder",
@@ -2694,6 +2704,162 @@
       "product": "Product and design",
       "operations": "Operations",
       "writing": "Writing"
+    }
+  },
+  "nuriaAuth": {
+    "page": {
+      "successTitle": "All set!",
+      "successBody": "You can close this tab and go back to Nuria Agents.",
+      "badRequestTitle": "Invalid request",
+      "badRequestBody": "This response did not come from the sign-in Nuria Agents started. You can close this tab.",
+      "deniedTitle": "Sign-in cancelled",
+      "deniedBody": "You cancelled the sign-in. You can close this tab and go back to Nuria Agents.",
+      "failedTitle": "Something went wrong",
+      "failedBody": "Go back to Nuria Agents and try again."
+    },
+    "error": {
+      "timeout": "The time to sign in ran out.",
+      "network": "Could not reach Nuria. Check your connection.",
+      "denied": "You cancelled the sign-in.",
+      "expiredCode": "The sign-in expired. Try again.",
+      "clientRejected": "Nuria refused this app. Try again.",
+      "issMismatch": "The sign-in response did not come from Nuria. Try again.",
+      "badResponse": "Nuria sent an unexpected response. Try again.",
+      "cancelled": "Sign-in cancelled.",
+      "unknown": "Could not sign in. Try again.",
+      "offline": "No internet connection. Connect and try again.",
+      "noKeychain": "This computer has no secure keychain — your session will not be saved.",
+      "keychainUnreadable": "Could not read this computer’s keychain — your session will not be saved.",
+      "server": "Nuria did not respond as expected. Try again in a moment."
+    },
+    "account": {
+      "signOut": "Sign out",
+      "signOutConfirm": "Sign out of your Nuria account?",
+      "signOutDetail": "Running agents will be stopped and the app will go back to the sign-in screen.",
+      "signOutBrowserNote": "You will stay signed in to Nuria in your browser.",
+      "signOutFloors": "Floor windows will close too.",
+      "cancel": "Cancel",
+      "title": "Nuria account",
+      "unnamed": "Nuria account",
+      "signedInAs": "Signed in as",
+      "workspace": "Workspace",
+      "noWorkspace": "—",
+      "permissions": "Granted permissions",
+      "permissionsUnknown": "Permissions not reported by Nuria",
+      "broaderGrant": "Nuria granted write permissions we did not ask for.",
+      "unknownGrant": "Nuria did not report which permissions it granted.",
+      "grantConfirm": "Agents have no access to Nuria until you confirm.",
+      "since": "Connected since {{date}}",
+      "switchNote": "To use another workspace, sign out here and also sign out of Nuria in your browser.",
+      "mcpTitle": "Agents can read Nuria",
+      "mcpOnAll": "On for every agent.",
+      "mcpOnGod": "On for {{godName}}.",
+      "mcpOnSome_one": "On for {{count}} agent.",
+      "mcpOnSome_other": "On for {{count}} agents.",
+      "mcpOnNone": "On, but no agent has access yet.",
+      "mcpWhere": "To choose agent by agent, open Settings → {{section}} and pick the agent under “Per agent”.",
+      "mcpOff": "Off. No agent can reach your Nuria account.",
+      "mcpEnableGod": "Only {{godName}}",
+      "mcpEnableAll": "All agents",
+      "mcpDisable": "Turn off",
+      "mcpNote": "Read only. Includes your customers’ personal data. Claude agents only in this version.",
+      "offline": "No connection to Nuria — using your saved session.",
+      "expired": "Your session expired.",
+      "signOutTitle": "Sign out",
+      "signOutWhat": "Signing out stops the running agents and automations and restarts the app on the sign-in screen. If the editor has unsaved changes, the app asks first. Your agents, tasks and history stay saved on this computer.",
+      "signOutFailed": "Could not sign out. Try again.",
+      "avatar": "Nuria account: {{name}}",
+      "avatarExpired": "Nuria account: session expired",
+      "avatarOffline": "Nuria account: offline",
+      "expiredWhat": "Your agents keep running; Nuria for agents stays off until you sign in again.",
+      "sinceLabel": "Since",
+      "workspaceUnnamed": "Unnamed ({{id}})",
+      "lastAccount": "Last account"
+    },
+    "paused": {
+      "title": "Nuria Agents",
+      "notification": "Nuria Agents is waiting for you to sign in. Automations are paused."
+    },
+    "floor": {
+      "waitMain": "Sign in on the main Nuria Agents window."
+    },
+    "door": {
+      "title": "Nuria Agents",
+      "subtitle": "Sign in with your Nuria account to continue.",
+      "button": "Sign in with Nuria",
+      "hint": "We will open your browser. After you sign in, come back to this app.",
+      "language": "Language",
+      "noAccount": "No account yet?",
+      "signup": "Create a Nuria account",
+      "opening": "Opening the browser…",
+      "waiting": "Finish signing in in your browser.",
+      "reopen": "Open again",
+      "copyLink": "Copy link",
+      "copied": "Link copied.",
+      "copyLinkHint": "Open the link in a browser on this computer.",
+      "cancel": "Cancel",
+      "browserError": "Did the browser show an error?",
+      "browserErrorRetry": "Try again",
+      "countdown": "Time to sign in ends in {{seconds}} s.",
+      "exchanging": "Finishing…",
+      "signedIn": "All set! You are signed in.",
+      "retry": "Try again",
+      "helpToggle": "Trouble signing in?",
+      "help": "Sign-in happens in your browser, on the Nuria site — this app never sees your password. If the browser did not open, use “Open again” or “Copy link” and paste the link into a browser on this computer. If the Nuria page shows an error, come back here and press “Try again”. You have 10 minutes to finish.",
+      "skip": "Continue without signing in",
+      "storeRepair": "See Settings",
+      "markAlt": "Nuria"
+    },
+    "floorDoor": {
+      "title": "Waiting for the main window",
+      "body": "Sign in on the main Nuria Agents window. This window opens by itself once you do."
+    },
+    "reauth": {
+      "banner": "Your Nuria session expired.",
+      "action": "Sign in again",
+      "dialogTitle": "Sign in to Nuria again",
+      "dialogBody": "Your agents keep running. Sign in again to use your Nuria account.",
+      "close": "Close"
+    },
+    "mismatch": {
+      "title": "A different Nuria account",
+      "body": "You signed in as {{to}}, but this app was connected as {{from}}.",
+      "note": "To use the new account, the app stops the running agents and restarts.",
+      "useNew": "Use {{to}} and restart",
+      "keepOld": "Cancel and sign in as {{from}}",
+      "unknown": "an unidentified account"
+    },
+    "banner": {
+      "offline": "No connection to Nuria. Using your saved session.",
+      "dismiss": "Dismiss notice"
+    },
+    "consent": {
+      "title": "Let agents read data from your Nuria account?",
+      "body": "Conversations, knowledge base, catalog and surveys, read only.",
+      "note": "This includes your customers’ personal data. Agents never see your password or the token. You can change this later in Settings → Nuria account.",
+      "god": "Only {{godName}}",
+      "all": "All agents",
+      "later": "Not now",
+      "savedGod": "Done: {{godName}} can read Nuria from his next start.",
+      "savedAll": "Done: agents can read Nuria from their next start.",
+      "failed": "Could not save. Try again in Settings → Nuria account."
+    },
+    "scope": {
+      "nuria_read": "Nuria (read)",
+      "helpdesk_read": "Helpdesk (read)",
+      "knowledge_read": "Knowledge base (read)",
+      "catalog_read": "Catalog (read)",
+      "atendimento_read": "Conversations (read)",
+      "surveys_read": "Surveys (read)",
+      "helpdesk_write": "Helpdesk (write)",
+      "knowledge_write": "Knowledge base (write)",
+      "catalog_write": "Catalog (write)"
+    },
+    "mcpRow": {
+      "group": "Nuria account",
+      "groupNote": "Uses this app’s session, no key or secret. Turn it on or off in Settings → Nuria account.",
+      "off": "Off. No agent can reach your Nuria account.",
+      "open": "Open Nuria account"
     }
   }
 }

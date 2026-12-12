@@ -31,6 +31,7 @@ import { guardedLeave } from './settings/leaveGuard';
 import { editFor, keyTask, keyTaskId, type KeyBroker } from './settings/providerKeys';
 import { RealtimeDevicePicker } from '@/realtime/DevicePicker';
 import { McpDefaultsSettings } from './McpDefaultsSettings';
+import { AccountSection } from './settings/AccountSection';
 import { AgentMcpGrants } from './AgentMcpGrants';
 
 export interface SettingsModalProps {
@@ -68,13 +69,14 @@ function clearLocalState(): void {
    footer are all DEFINED ONCE, in settings/classicChrome.ts, so no tab looks
    subtly unlike its neighbours. */
 
-export type Section = 'General' | 'Prerequisites' | 'Agents & Models' | 'Autonomy & Budgets' | 'Integrations' | 'MCP Servers' | 'Voice' | 'Memory & Knowledge';
+export type Section = 'Account' | 'General' | 'Prerequisites' | 'Agents & Models' | 'Autonomy & Budgets' | 'Integrations' | 'MCP Servers' | 'Voice' | 'Memory & Knowledge';
 /* Integrations is ONE section of Settings: the Integrations screen, with its
    own draft and its own Save. */
-const NAV_SECTIONS: Section[] = ['General', 'Prerequisites', 'Agents & Models', 'Autonomy & Budgets', 'Integrations', 'MCP Servers', 'Voice', 'Memory & Knowledge'];
+const NAV_SECTIONS: Section[] = ['Account', 'General', 'Prerequisites', 'Agents & Models', 'Autonomy & Budgets', 'Integrations', 'MCP Servers', 'Voice', 'Memory & Knowledge'];
 /** i18n key for each nav section's label — the Section values themselves stay
  *  as stable identifiers (tab state, deep links). */
 const NAV_SECTION_KEYS: Record<Section, string> = {
+  'Account': 'settings.nav.account',
   'General': 'settings.nav.general',
   'Prerequisites': 'settings.nav.prerequisites',
   'Agents & Models': 'settings.nav.agentsModels',
@@ -99,6 +101,14 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [activeSection, setActiveSection] = useState<Section>(initialSection && NAV_SECTIONS.includes(initialSection) ? initialSection : 'General');
+  // A deep link while Settings is already open (e.g. MCP servers → Conta
+  // Nuria) moves to that section, through the same unsaved-changes guard.
+  const linkedSection = useRef(initialSection);
+  useEffect(() => {
+    if (initialSection === linkedSection.current) return;
+    linkedSection.current = initialSection;
+    if (initialSection && NAV_SECTIONS.includes(initialSection)) guardedLeave(() => setActiveSection(initialSection));
+  }, [initialSection]);
   /** The one draft every section file stages into (settings/draftStore.ts). */
   const [draft] = useState(createSettingsDraft);
   useSyncExternalStore(draft.subscribe, draft.version);
@@ -1154,6 +1164,9 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                       </div>
                     </>
                   )}
+
+                  {/* "Entrar com a Nuria": who is signed in, the MCP opt-in, Sair. */}
+                  {activeSection === 'Account' && <AccountSection />}
 
                   {/* Integrations keeps its own draft and its own Save. */}
                   {activeSection === 'Integrations' && <IntegrationsScreen config={config} />}

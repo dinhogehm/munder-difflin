@@ -42,6 +42,10 @@ extraResources:
   # The "Browser with vault" MCP server (main/vaultFill.ts).
   - from: resources/md-browser.cjs
     to: md-browser.cjs
+  # The Nuria MCP stdio bridge (main/nuriaMcpRoute.ts): agents reach their
+  # person's Nuria account through the broker, never holding a token.
+  - from: resources/md-nuria-mcp.cjs
+    to: md-nuria-mcp.cjs
   # Knowledge Graph agent CLI + its pure-JS core. Agents invoke `node
   # <resources>/kg.cjs` out-of-process; kg-core.cjs ships beside it so the CLI's
   # `require('./kg-core.cjs')` resolves outside the asar.

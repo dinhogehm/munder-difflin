@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore, selectedAgent } from '@/store/store';
 import { startMockLoop, stopMockLoop } from '@/store/mockEvents';
@@ -44,6 +44,11 @@ import { AppOverlaySlot } from '@/components/AppSlots';
 import brandLogo from '@brand/logo.png?url';
 import { OWN_FRAME, windowBarRef } from '@/design/windowChrome';
 import { WindowMenuButton } from '@/components/WindowMenuButton';
+import { NURIA_LOGIN_REQUIRED, pastNuriaDoor } from '@shared/nuriaAuth';
+import { useNuriaAuth } from '@/components/nuria/useNuriaAuth';
+import { NuriaLoginDoor } from '@/components/nuria/NuriaLoginDoor';
+import { NuriaMismatchDialog, NuriaReauthDialog } from '@/components/nuria/NuriaDialogs';
+import { NURIA_REAUTH_EVENT, NuriaAccountButton, NuriaBanner, NuriaMcpConsentCard } from '@/components/nuria/NuriaShellBits';
 
 
 /** Restored agents come back marked with this action until their session
@@ -102,6 +107,12 @@ function BootClock() {
   return null;
 }
 
+/** Says once that the shell is on screen (the run's door rule, design §3.4). */
+function ShellShown({ onShown }: { onShown: () => void }) {
+  useEffect(() => { onShown(); }, [onShown]);
+  return null;
+}
+
 /** App still waiting for its config. A blank page; the start loader stays over it. */
 function BootHold() {
   useLayoutEffect(holdForRecords, []);
@@ -153,6 +164,60 @@ export function App() {
   const ideOpen = useStore(s => s.ideOpen);
 
   const [config, setConfig] = useState<HarnessConfig | null>(null);
+
+  // "Entrar com a Nuria" (design §3.2): the session as main tells it (never a
+  // token). The door stands before onboarding, the hive picker and the shell
+  // until a session exists. Once the shell was on screen in this run, a lost
+  // session is a banner and a small dialog instead (§3.4); the hard door
+  // comes back only at the next start. Main holds its own hard gate for every
+  // hive-bound service; this one is the UI's.
+  const nuria = useNuriaAuth();
+  const [shellShown, setShellShown] = useState(false);
+  const [skippedLogin, setSkippedLogin] = useState(false);
+  const signedIn = nuria?.status === 'signedIn';
+  /** Past the door: signed in, main's gate already opened this run (so a
+   *  renderer reload after the session ended keeps the shell), the shell
+   *  already shown here, or (only when the gate is not mandatory, §3.6) the
+   *  person chose to continue without. */
+  const pastDoor = pastNuriaDoor({ state: nuria, shellShown, required: NURIA_LOGIN_REQUIRED, skipped: skippedLogin });
+  const [reauthOpen, setReauthOpen] = useState(false);
+  const [mcpCardOpen, setMcpCardOpen] = useState(false);
+  const wasSignedIn = useRef<boolean | null>(null);
+  // A sign-in offers the Nuria MCP once per account on this install (D4):
+  // never on a start that simply found a stored session, never again once the
+  // account answered (main keeps that, state.mcpOffered), so never on a
+  // re-sign-in of the same account.
+  useEffect(() => {
+    if (nuria === null) return;
+    const prev = wasSignedIn.current;
+    wasSignedIn.current = signedIn;
+    if (prev === false && signedIn && !nuria.mcpAllowed && !nuria.mcpOffered) setMcpCardOpen(true);
+  }, [nuria, signedIn]);
+  // The door unmounts after a sign-in and takes the focused control with it.
+  // Hand focus to the next screen's first heading (onboarding or the shell)
+  // so keyboard and screen-reader users keep their place, unless something
+  // (a dialog) already took it.
+  const doorWasUp = useRef(false);
+  useEffect(() => {
+    if (pastDoor === false) { doorWasUp.current = true; return; }
+    if (!doorWasUp.current) return;
+    doorWasUp.current = false;
+    const h = window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const target = document.querySelector<HTMLElement>('h1, h2, [role="heading"]');
+      if (!target) return;
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(h);
+  }, [pastDoor]);
+  // "Entrar de novo" from any banner (the App header's, or focus mode's).
+  useEffect(() => {
+    const open = (): void => setReauthOpen(true);
+    window.addEventListener(NURIA_REAUTH_EVENT, open);
+    return () => window.removeEventListener(NURIA_REAUTH_EVENT, open);
+  }, []);
   // Whether the user has passed the launch-time hive picker this session. Starts
   // true (skip the picker) right after a hive SWITCH — changeHome relaunches and
   // leaves a one-shot localStorage flag so we don't bounce back onto the picker for
@@ -288,15 +353,15 @@ export function App() {
   // picker, so fleet.json and log.jsonl say "waiting for harness selection"
   // instead of looking like a healthy, idle floor (#595).
   useEffect(() => {
-    if (!config?.onboardingComplete) return;
+    if (!config?.onboardingComplete || !pastDoor) return;
     window.cth.reportFloorState(hiveOpened ? 'open' : 'awaiting-hive-selection');
-  }, [config?.onboardingComplete, hiveOpened]);
+  }, [config?.onboardingComplete, hiveOpened, pastDoor]);
 
   // The hive: god-agent bootstrap, hook-driven avatars, idle-agent waking. Held
   // off until the user opens a hive in the launch picker (passing null no-ops the
   // hook) so Michael doesn't boot against the current home while the user may be
   // about to switch to a different one.
-  useHive(hiveOpened ? config : null);
+  useHive(hiveOpened && pastDoor ? config : null);
 
   // Pre-warm a persistent terminal for every live agent so its output is
   // buffered from spawn. Switching agents then re-attaches an already-rendered
@@ -315,7 +380,7 @@ export function App() {
   // empty floor, and stop it the instant the first real PTY agent appears
   // (Michael always spawns, so in normal operation it effectively never runs).
   useEffect(() => {
-    if (!config?.onboardingComplete) return;
+    if (!config?.onboardingComplete || !pastDoor) return;
     const DEMO = import.meta.env.DEV && import.meta.env.VITE_CTH_DEMO === '1';
     const evaluate = () => {
       const hasLive = useStore.getState().agents.some((a) => a.ptyId);
@@ -325,13 +390,13 @@ export function App() {
     evaluate();
     const unsub = useStore.subscribe(evaluate);
     return () => { unsub(); stopMockLoop(); };
-  }, [config?.onboardingComplete]);
+  }, [config?.onboardingComplete, pastDoor]);
 
   // Reconcile restored agents against the PTYs still alive in the main process.
   // After a renderer reload (e.g. the laptop slept and Vite reloaded the page),
   // this keeps agents whose process survived and drops any that truly died.
   useEffect(() => {
-    if (!config?.onboardingComplete) return;
+    if (!config?.onboardingComplete || !pastDoor) return;
     let cancelled = false;
     // Main saw which agents ended on their own; they keep saying so. A failed ask keeps nothing.
     const ended = Promise.resolve(window.cth.hiveEndedAgents?.() ?? []).catch(() => []);
@@ -346,7 +411,7 @@ export function App() {
       markReconciled();
     });
     return () => { cancelled = true; };
-  }, [config?.onboardingComplete]);
+  }, [config?.onboardingComplete, pastDoor]);
 
   // Re-apply the persisted focus-mode preference as the roster fills in.
   //
@@ -358,9 +423,9 @@ export function App() {
   // focus mode is currently off, so re-running it on every roster change is safe
   // and pressing Esc stays sticky.
   useEffect(() => {
-    if (!config?.onboardingComplete) return;
+    if (!config?.onboardingComplete || !pastDoor) return;
     useStore.getState().restoreFocusMode();
-  }, [config?.onboardingComplete, agents]);
+  }, [config?.onboardingComplete, agents, pastDoor]);
 
   // Track viewport width for splitter clamping
   useEffect(() => {
@@ -373,8 +438,22 @@ export function App() {
   // picker); it has what it needs, so the start loader goes.
   useEffect(releaseIfDoor);
 
-  if (!config) {
+  if (!config || nuria === null) {
     return <BootHold />;
+  }
+
+  // The door: before onboarding, the hive picker and the shell (design §3.2).
+  // A door, so releaseIfDoor drops the start loader on its first commit.
+  // The account-mismatch choice is drawn here too: a stored session that died
+  // before the shell appeared leaves its account to compare with, and without
+  // the dialog the door would loop on a choice nobody can see.
+  if (!pastDoor) {
+    return (
+      <>
+        <NuriaLoginDoor state={nuria} onSkip={() => setSkippedLogin(true)} />
+        {nuria.mismatch && <NuriaMismatchDialog state={nuria} />}
+      </>
+    );
   }
 
   if (!config.onboardingComplete) {
@@ -397,6 +476,8 @@ export function App() {
     }}>
       {/* 0.5.2: the shell is on screen, the boot gate's clock starts. */}
       <BootClock />
+      {/* From here on a lost Nuria session never brings the door back this run. */}
+      <ShellShown onShown={() => setShellShown(true)} />
       {/* The start loader stays over the shell until its first data is in. */}
       <BootSplashGate />
       {/* 0.5.2: the whole window blurred until the restore is over. */}
@@ -451,6 +532,9 @@ export function App() {
         >
           {appThemeNow === 'dark' ? '☀' : '☾'}
         </button>
+        {/* The Nuria account (Settings → Conta Nuria), with its offline/expired
+            dot. Focus mode covers this bar; its icon rail carries the same button. */}
+        {!fullscreenAgentId && <NuriaAccountButton state={nuria} />}
         {/* v0.3.4: the IDE button moved to agent level — every agent's header
             (sidebar detail, god Command Center, fullscreen) carries it. */}
         <button
@@ -463,6 +547,11 @@ export function App() {
           <GearGlyph />
         </button>
       </div>
+
+      {/* Nuria: the expired-session banner (stays) or the offline one
+          (dismissable). Focus mode covers this spot, so FullscreenTerminal
+          draws the banner itself, under its own window bar. */}
+      {!fullscreenAgentId && <NuriaBanner state={nuria} onReauth={() => setReauthOpen(true)} />}
 
       {/* Role-glyph symbol defs, injected once. Cross-file <use> does not
           resolve from file://, which is how Electron serves the packaged
@@ -574,6 +663,13 @@ export function App() {
           <UpdateToast key="update" />
         ]}
       />
+
+      {/* Nuria (§3.4, D4): "Entrar de novo", an account mismatch, the MCP offer. */}
+      {nuria.mismatch ? <NuriaMismatchDialog state={nuria} /> : reauthOpen && <NuriaReauthDialog state={nuria} onClose={() => setReauthOpen(false)} />}
+      {/* The card waits while any modal is open, so it never covers one. */}
+      {mcpCardOpen && signedIn && !nuria.mismatch && !reauthOpen && !settingsOpen && !addAgentOpen && !quitWarn && !newFloorOpen && (
+        <NuriaMcpConsentCard onDone={() => setMcpCardOpen(false)} />
+      )}
 
       {/* 0.5.3, B21: the New Floor picker; the ask comes from the app menu. */}
       {newFloorOpen && <NewFloorPicker config={config} onClose={() => setNewFloorOpen(false)} />}

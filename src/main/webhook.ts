@@ -110,6 +110,10 @@ export interface WebhookTaskStatus {
 }
 
 export interface WebhookServerOptions {
+  /** The Nuria gate (main/nuriaGate.ts): when it answers false, start()
+   *  binds no port, opens no tunnel and makes no call, and answers
+   *  `nuria_signed_out`. Absent: starts as it always did. */
+  mayStart?: () => boolean;
   /** Local TCP port the HTTP server binds to (and the tunnel forwards to). */
   port: number;
   /** The endpoints to serve. May be swapped later with `setEndpoints`. */
@@ -211,7 +215,10 @@ export class WebhookServer {
   /** `<endpoint id>\n<delivery id>` to when it may be taken again. */
   private deliveries = new Map<string, number>();
 
+  private readonly mayStart?: () => boolean;
+
   constructor(opts: WebhookServerOptions) {
+    this.mayStart = opts.mayStart;
     this.replayWindowMs = typeof opts.replayWindowMs === 'number' && opts.replayWindowMs > 0 ? opts.replayWindowMs : 0;
     this.port = opts.port;
     this.requestedPort = opts.port;
@@ -276,6 +283,7 @@ export class WebhookServer {
    * keeps running and we report the tunnel error without a URL.
    */
   async start(): Promise<{ ok: boolean; url?: string; error?: string } & BoundPort> {
+    if (this.mayStart && !this.mayStart()) return { ok: false, error: 'nuria_signed_out' };
     if (this.server) return { ok: false, error: 'already running' };
     if (this.endpoints.size === 0) return { ok: false, error: 'no enabled webhook endpoints' };
     this.movedFromPort = undefined;

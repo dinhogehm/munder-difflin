@@ -90,7 +90,17 @@ const EVENTS: Record<string, ReadonlySet<string>> = {
    *  at most once per feature per app session. */
   feature_used: new Set<string>(['feature']),
   /** Fired on quit. `duration_bucket` is a coarse label, never raw ms. */
-  session_ended: new Set<string>(['duration_bucket'])
+  session_ended: new Set<string>(['duration_bucket']),
+  /** ── "Entrar com a Nuria" funnel (design §6.5). No account data, ever: no
+   *  email, name, workspace, sub, token or URL. `code` is the fixed
+   *  NuriaErrorCode enum; `choice` is none | god | all. */
+  nuria_login_shown: new Set<string>(),
+  nuria_login_started: new Set<string>(),
+  nuria_login_succeeded: new Set<string>(),
+  nuria_login_failed: new Set<string>(['code']),
+  nuria_login_cancelled: new Set<string>(),
+  nuria_session_expired: new Set<string>(),
+  nuria_mcp_consent: new Set<string>(['choice'])
 };
 
 /** The only values `feature_used.feature` may take. */

@@ -191,6 +191,10 @@ export async function fetchThread(botToken: string, channel: string, thread_ts: 
 export interface SlackIdentity { team?: string; botName?: string; botUserId?: string }
 
 export interface SlackPollerOptions {
+  /** The Nuria gate (main/nuriaGate.ts): when it answers false, start()
+   *  binds no port, opens no tunnel and makes no call, and answers
+   *  `nuria_signed_out`. Absent: starts as it always did. */
+  mayStart?: () => boolean;
   botToken: string;
   channelId: string;
   /** 0.5.6: 'im' or 'mpim' when this conversation is a direct message or a
@@ -272,6 +276,7 @@ export class SlackPoller {
   /** auth.test, load the state file, arm the timer. Fails closed: a bad
    *  token or channel returns the error and nothing is armed. */
   async start(): Promise<{ ok: boolean; error?: string; team?: string; botName?: string }> {
+    if (this.opts.mayStart && !this.opts.mayStart()) return { ok: false, error: 'nuria_signed_out' };
     if (this.running) return { ok: false, error: 'already running' };
     if (!this.opts.botToken) return { ok: false, error: 'missing bot token' };
     if (!this.opts.channelId) return { ok: false, error: 'missing channel' };
@@ -583,6 +588,7 @@ export class SlackPollerSet {
   /** auth.test once, find the conversations, arm the timer. Fails closed on a
    *  bad token, and when no channel is named and the token cannot list any. */
   async start(): Promise<{ ok: boolean; error?: string; team?: string; botName?: string }> {
+    if (this.opts.mayStart && !this.opts.mayStart()) return { ok: false, error: 'nuria_signed_out' };
     if (this.running) return { ok: false, error: 'already running' };
     if (!this.opts.botToken) return { ok: false, error: 'missing bot token' };
     const who = await slackAuthTest(this.opts.botToken, this.api);

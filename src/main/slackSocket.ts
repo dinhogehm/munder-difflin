@@ -69,6 +69,10 @@ export interface WsLike {
 }
 
 export interface SlackSocketOptions {
+  /** The Nuria gate (main/nuriaGate.ts): when it answers false, start()
+   *  binds no port, opens no tunnel and makes no call, and answers
+   *  `nuria_signed_out`. Absent: starts as it always did. */
+  mayStart?: () => boolean;
   appToken: string;
   botToken: string;
   /** OPTIONAL (7 Sep 2026). Every socket event carries its own channel, so the
@@ -207,6 +211,7 @@ export class SlackSocketClient {
   /** auth.test with the bot token, the poller when a sweep is wanted, then
    *  the first socket. Fails closed on a bad token. */
   async start(): Promise<{ ok: boolean; error?: string; team?: string; botName?: string }> {
+    if (this.opts.mayStart && !this.opts.mayStart()) return { ok: false, error: 'nuria_signed_out' };
     if (this.running) return { ok: false, error: 'already running' };
     if (!this.opts.appToken) return { ok: false, error: 'missing app token' };
     if (!this.opts.botToken) return { ok: false, error: 'missing bot token' };

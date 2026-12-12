@@ -33,6 +33,8 @@ import { useRtl } from '@/i18n/useDirection';
 import { windowBarRef } from '@/design/windowChrome';
 import { IconRail, LIST_COLUMN_STYLE, SearchBar, FilterTabs, SectionLabel, statusColor, type ShellView, type StoreSection } from './shell/NuriaShell';
 import { StoreNav, StoreScreen } from './shell/StoreScreen';
+import { useNuriaAuth } from './nuria/useNuriaAuth';
+import { NuriaBanner } from './nuria/NuriaShellBits';
 
 /** Roster rail width. A fixed 232px is right on a 14" laptop but reads as a
  *  sliver on a 27" display, where names truncate for no reason — so it tracks
@@ -314,6 +316,10 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
   // toggle here wrote `prefersFocusMode = false` every time an agent went away,
   // which is the same "fix the store, then overwrite it from a call site" trap
   // that broke closing an agent in focus mode.
+  // The Nuria session (design §2.5, §3.4). Focus mode covers the App header,
+  // so its expired/offline banner is drawn here, under this window bar.
+  const nuria = useNuriaAuth();
+
   useEffect(() => {
     if (agent && agent.ptyId) return;
     const s = useStore.getState();
@@ -356,6 +362,10 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
           userSelect: 'none'
         }}
       />
+
+      {/* Nuria: the expired-session banner (stays) or the offline one
+          (dismissable). Here, not in the App header this view covers. */}
+      {nuria && <NuriaBanner state={nuria} />}
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', background: 'var(--cth-cream-200)' }}>
         <IconRail
