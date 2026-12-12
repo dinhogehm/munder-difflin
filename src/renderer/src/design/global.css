@@ -426,3 +426,19 @@ canvas, img, svg { image-rendering: pixelated; image-rendering: crisp-edges; }
 [data-roster-row]:hover [data-note-add],
 [data-roster-row]:focus-within [data-note-add],
 [data-note-add][data-open] { opacity: 1; }
+
+/* A team heading's edit pencil (teams, stage 1): out of sight until the heading
+   is hovered or something in it has keyboard focus. :focus-visible, not
+   :focus-within, so a mouse click on the collapse toggle does not leave the
+   pencil showing after the pointer leaves. */
+[data-section-actions] { opacity: 0; transition: opacity 120ms; }
+[data-section-heading]:hover [data-section-actions],
+[data-section-heading]:has(:focus-visible) [data-section-actions] { opacity: 1; }
+/* Right-clicking a heading must not select its name or count. */
+[data-section-heading] { user-select: none; -webkit-user-select: none; }
+
+/* "+ New team" at the end of the list: quiet at rest, darker on hover or focus
+   like the other quiet list actions. */
+[data-team-new] { color: var(--cth-ink-500); background: transparent; }
+[data-team-new]:hover,
+[data-team-new]:focus-visible { color: var(--cth-ink-700); background: var(--cth-cream-200); }

@@ -133,6 +133,9 @@ import { validateBaseUrl, buildAuthRequest, resolveUpstreamUrl, probePathFor, pr
 import { guardNavigation } from './navigationGuard';
 import { debugSwitch, devRendererUrl, floorFoldersAllowed, floorRefusedWords, FLOOR_REFUSED_TITLE } from './packagedRoads';
 import { RosterStore } from './roster';
+import { TeamDeliveryLog, TeamsStore, type TeamsResult } from './teams';
+import { HOME_MOVE_ENTRIES } from './homeMove';
+import { canAssign as canAssignTeam, teamContextText, teamOf as teamOfFile } from '../shared/teams';
 import { buildWorkerLaunch, cloneBrief, cloneEngine, savedCardOf } from './workerLaunch';
 import { INBOUND_TEMP_WAIT_MS, resolveMaxTempsPerAgent } from '../shared/responder';
 import type { InboundSource } from './inboundTemp';
@@ -829,6 +832,42 @@ function standingGoalFromRoster(agentId: string): string | null {
   }
   return null;
 }
+// Teams (stage 1): `<harnessHome>/teams.json`, written only here in main. The
+// hook server reads it on every prompt (cached on mtime and size) to deliver
+// the member <team> block and the orchestrator's <teams> block, and to tag the
+// live roster line. The orchestrator, the prep assistant and temps cannot join.
+function teamsRegistryAgent(agentId: string): { isGod: boolean; isAssistant: boolean } {
+  try {
+    const reg = hive.registry();
+    const a = reg.agents[agentId];
+    return { isGod: reg.godId === agentId || !!a?.isGod, isAssistant: !!a?.isAssistant };
+  } catch { return { isGod: false, isAssistant: false }; }
+}
+const teams = new TeamsStore(() => readConfig().harnessHome, {
+  canAssignId: (agentId) => canAssignTeam({ id: agentId, ...teamsRegistryAgent(agentId) })
+});
+function teamContextFor(agentId: string): string | null {
+  const file = teams.read();
+  if (!file.teams.length) return null;
+  return teamContextText(file, { id: agentId, ...teamsRegistryAgent(agentId) });
+}
+/** The roster tag lookup for ONE orchestrator prompt: the teams file and the
+ *  registry are read once here, and each roster row is then a plain lookup.
+ *  Null with zero teams, so the roster line stays exactly as before. */
+function teamNamesNow(): ((agentId: string) => string | null) | null {
+  const file = teams.read();
+  if (!file.teams.length) return null;
+  let godId: string | null = null;
+  let agents: Record<string, { isGod?: boolean; isAssistant?: boolean } | undefined> = {};
+  try { const reg = hive.registry(); godId = reg.godId ?? null; agents = reg.agents; } catch { /* no registry: names only */ }
+  return (agentId) => {
+    // teams.json is writable from outside the app, so the join rule is
+    // applied here too: no tag for the orchestrator, the assistant or a temp.
+    const a = Object.hasOwn(agents, agentId) ? agents[agentId] : undefined;
+    if (!canAssignTeam({ id: agentId, isGod: godId === agentId || !!a?.isGod, isAssistant: !!a?.isAssistant })) return null;
+    return teamOfFile(file, agentId)?.name ?? null;
+  };
+}
 // Worker inbox-wake watchdog (#151): finds idle workers with undrained inbox mail
 // and types the same guarded nudge the renderer would have (so a throttled
 // background window can't leave a worker parked on an unread inbox forever).
@@ -886,6 +925,10 @@ const hookServer = new HookServer(
   // when the mail that turn's wake printed is filed.
   (agentId, event, message, tool, source) => { loginPastOnHook(agentId, event); if (agentId && event !== 'Status') agentDemand.touch(agentId); workerWake.noteHook(agentId, event, message, undefined, tool); wakeFiling.noteHook(agentId, event, source); }
 );
+// Teams (stage 1): blocks and the roster tag, read from main's teams.json.
+// The last delivered text is kept on disk so a revoke survives a restart.
+const teamDelivery = new TeamDeliveryLog(() => readConfig().harnessHome);
+hookServer.setTeamContext(teamContextFor, teamNamesNow, teamDelivery);
 // The toast itself is Electron's; the hook server decides when.
 hookServer.setNotifier((title, body) => {
   if (!Notification.isSupported()) return;
@@ -5573,7 +5616,10 @@ ipcMain.handle('config:changeHome', async (_evt, payload: unknown) => {
       // 0.5.6: palace.rebuilt-056 is the marker of the one time store rebuild
       // (palaceScope.ts). It rides with the store, or the new home would set
       // the store aside a second time.
-      for (const sub of ['hive', 'palace', 'palace.rebuilt-056', 'roster.json', 'roster-backups']) {
+      // teams.json (+ its .bak) rides along for the same reason: it is the team
+      // and scope half of the roster, and leaving it behind would drop every
+      // team on the new home without a word.
+      for (const sub of HOME_MOVE_ENTRIES) {
         const src = join(oldHome, sub);
         if (!existsSync(src)) continue;
         // cpSync copies the whole tree incl. .git and is cross-device safe (unlike
@@ -5661,6 +5707,24 @@ ipcMain.handle('fs:trash', async (_evt, root: unknown, rel: unknown) => {
 ipcMain.on('roster:readSync', (evt) => { evt.returnValue = roster.read(); });
 ipcMain.on('config:homeSync', (evt) => { evt.returnValue = readConfig().harnessHome ?? null; });
 ipcMain.handle('roster:write', (_evt, snap: unknown) => roster.write(snap));
+// ─── IPC: teams (stage 1) ────────────────────────────────────────────────────
+// Sync read for the same boot-time reason as roster:readSync. Every write goes
+// through TeamsStore (payload validated there), returns the new file, and on
+// success the file is sent to every window as `teams:changed`, the pattern
+// `config:changed` uses, so two floors never hold different team lists.
+function broadcastTeams(result: TeamsResult): TeamsResult {
+  if (result.ok) {
+    for (const w of allWindows) {
+      if (w.isDestroyed() || w.webContents.isDestroyed()) continue;
+      w.webContents.send('teams:changed', result.file);
+    }
+  }
+  return result;
+}
+ipcMain.on('teams:readSync', (evt) => { evt.returnValue = teams.read(); });
+ipcMain.handle('teams:upsert', (_evt, input: unknown) => broadcastTeams(teams.upsert(input)));
+ipcMain.handle('teams:delete', (_evt, teamId: unknown) => broadcastTeams(teams.remove(teamId)));
+ipcMain.handle('teams:assign', (_evt, agentId: unknown, teamId: unknown) => broadcastTeams(teams.assign(agentId, teamId)));
 // ─── IPC: hive, control, memory, files and git (this computer) ──────────────
 // Every core call is answered here, by this computer's own hive and stores.
 ipcMain.handle('hive:registry', () => hive.registry());
@@ -6268,6 +6332,11 @@ ipcMain.handle('app:resetAll', async () => {
   // sessions and memory are gone.
   try { roster.archive(); }
   catch (e) { console.error('[reset] roster.archive:', e); }
+  // Teams retire with the roster: set aside (teams.json.reset-<time>), not
+  // deleted, so re-selecting this folder does not bring back old teams with
+  // members whose agents are gone.
+  try { teams.retire(); }
+  catch (e) { console.error('[reset] teams.retire:', e); }
   // Back to first-run defaults, then relaunch clean so all in-memory services
   // re-bootstrap from scratch and the renderer lands on onboarding.
   resetConfig();

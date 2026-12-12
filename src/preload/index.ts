@@ -8,6 +8,8 @@ import type { CliSetupState } from '../shared/cliSetup';
 import type { LoginEvent } from '../shared/cliLogin';
 import type { EngineLoginState, EngineRow } from '../shared/engineLogin';
 import type { HireManifest } from '../shared/hire';
+import type { TeamUpsertInput, TeamsFile } from '../shared/teams';
+import type { TeamsResult } from '../main/teams';
 import type { AvatarRecipe, CustomAvatar } from '../shared/avatars';
 import type { FloorState } from '../shared/hivePicker';
 export type { HireManifest } from '../shared/hire';
@@ -1906,6 +1908,27 @@ const api = {
    *  contents as a backup and refuses a first write that would empty a full file. */
   rosterWrite: (snap: RosterSnapshot): Promise<{ ok: boolean; skipped?: string; error?: string }> =>
     ipcRenderer.invoke('roster:write', snap),
+
+  // ─── Teams (stage 1; teams.json beside the roster, written only by main) ───
+  /** The teams file, synchronously, for the same boot-time reason as
+   *  `rosterReadSync`. Null only when the IPC itself fails. */
+  teamsReadSync: (): TeamsFile | null => {
+    try { return ipcRenderer.sendSync('teams:readSync') ?? null; } catch { return null; }
+  },
+  /** Create (no id) or edit a team. Membership goes as `add`/`remove` deltas,
+   *  never a full list: this window does not see every agent. */
+  teamsUpsert: (input: TeamUpsertInput): Promise<TeamsResult> => ipcRenderer.invoke('teams:upsert', input),
+  /** Delete a team; its members go to no team in the same write. */
+  teamsDelete: (teamId: string): Promise<TeamsResult> => ipcRenderer.invoke('teams:delete', teamId),
+  /** Put one agent on a team, or on none (`null`). */
+  teamsAssign: (agentId: string, teamId: string | null): Promise<TeamsResult> =>
+    ipcRenderer.invoke('teams:assign', agentId, teamId),
+  /** Main sends the new file to every window after each successful write. */
+  onTeamsChanged: (cb: (file: TeamsFile) => void): (() => void) => {
+    const listener = (_e: IpcRendererEvent, file: TeamsFile) => cb(file);
+    ipcRenderer.on('teams:changed', listener);
+    return () => ipcRenderer.removeListener('teams:changed', listener);
+  },
 
   // ─── Update notice (releases are source only; nothing downloads) ──────────
   /** Push channel from main's updater: checking, the newer release it found,

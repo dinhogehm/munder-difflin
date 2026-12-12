@@ -164,7 +164,49 @@ export function FilterTabs<K extends string>({ tabs, value, onChange }: {
   );
 }
 
-export function SectionLabel({ children, count }: { children: ReactNode; count?: number }) {
+/** A list heading. Without `onToggle` it is plain text, as it always was. With
+ *  `onToggle` (team sections) the label and count become a button with
+ *  `aria-expanded` and the ▸/▾ glyphs the archived section uses; `actions` sit
+ *  beside that button (never inside it) and are revealed on hover by CSS
+ *  (`[data-section-actions]` in global.css), not by JS hover handlers. */
+export function SectionLabel({ children, count, collapsed, onToggle, toggleDisabled, title, actions }: {
+  children: ReactNode;
+  count?: number;
+  collapsed?: boolean;
+  onToggle?: () => void;
+  /** Keep the heading but ignore clicks (a search shows every match). */
+  toggleDisabled?: boolean;
+  title?: string;
+  actions?: ReactNode;
+}) {
+  if (onToggle) {
+    // An empty section has no rows to fold: no chevron and no toggle.
+    const empty = count === 0;
+    const canToggle = !toggleDisabled && !empty;
+    return (
+      <div data-section-heading="" title={title} style={{
+        display: 'flex', alignItems: 'center', gap: 4, padding: '14px 10px 6px 10px',
+        fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-500)'
+      }}>
+        <button
+          type="button"
+          aria-expanded={canToggle ? !collapsed : undefined}
+          aria-disabled={canToggle ? undefined : true}
+          onClick={canToggle ? onToggle : undefined}
+          style={{
+            flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6,
+            padding: '0 4px', border: 'none', background: 'transparent', cursor: canToggle ? 'pointer' : 'default',
+            font: 'inherit', color: 'inherit', textAlign: 'start'
+          }}
+        >
+          <span aria-hidden style={{ width: 10, flexShrink: 0, opacity: toggleDisabled ? 0.4 : 1 }}>{empty ? '' : collapsed ? '▸' : '▾'}</span>
+          <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{children}</span>
+          {count !== undefined && <span>{count}</span>}
+        </button>
+        {actions && <span data-section-actions="" style={{ display: 'inline-flex', flexShrink: 0 }}>{actions}</span>}
+      </div>
+    );
+  }
   return (
     <div style={{
       display: 'flex', alignItems: 'baseline', gap: 6, padding: '14px 14px 6px',
