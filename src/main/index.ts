@@ -36,7 +36,10 @@ import { codexFolderListing, codexFoldersNeedingOk, codexLayerLoads, codexLayers
 import { HistoryService } from './historyService';
 import { sessionTurnRead } from './sessionTurn';
 import { installSkill, listLocalSkills, loadCatalog, uninstallSkill, type LocalSkill } from './skills';
-import { installFromLibrary, listLibrary } from './skillLibrary';
+import { installFromLibrary, listLibrary, skillsRoot } from './skillLibrary';
+import { collectReservedSkillNames, createDefaultSkillImportEnv, createSkillImporter } from './skillsImport';
+import { createSkillImportHandlers } from './skillsImportIpc';
+import { trustedSkillImportSender } from './skillImportSender';
 import type { CodexHeldState, CodexWaitingFolder } from '../shared/codexFolders';
 import type { GraphicsStatusView } from '../shared/graphicsMode';
 import { createMissionScheduler, mergeSavedMissions, startArmingWatch, type ArmingWatch } from './automationArming';
@@ -4451,6 +4454,7 @@ function createWindow(opts: { floor?: boolean } = {}): BrowserWindow {
   // until the fresh renderer drains. Guard on isMainFrame: a stray sub-frame
   // navigation must NOT flip readiness off (the renderer only drains on mount,
   // so a later deep link would otherwise queue and sit until a full reload).
+  win.on('closed', () => skillImporter.dropOwner(wcId));
   win.webContents.on('did-start-navigation', (details) => {
     if (details.isMainFrame) rendererReadyForHires = false;
     // A reloaded page lost its unsaved IDE text; its count goes with it.
@@ -5821,6 +5825,38 @@ ipcMain.handle('skills:uninstall', (_evt, path: unknown) => {
   if (typeof path !== 'string') return { ok: false as const, error: 'bad request' };
   return uninstallSkill(path, { cwds: readConfig().registeredRepos ?? [] });
 });
+
+// Import a skill from skills.sh / GitHub (skillsImport.ts): preview writes
+// nothing, install re-verifies the pinned bytes. Handlers accept only the
+// top-level frame of one of our own windows.
+const skillImporter = createSkillImporter(createDefaultSkillImportEnv({
+  skillsRoot: skillsRoot(),
+  // Shared across floors: they all use the same ~/.claude/skills.
+  ledgerPath: join(sharedDataDir(), 'skill-imports.json'),
+  reservedNames: () => collectReservedSkillNames(officePaths().bundled('skill-library'), skillsResourceDir())
+}));
+{
+  const handlers = createSkillImportHandlers({
+    importer: skillImporter,
+    senderId: (evt) => {
+      const wc = evt.sender as unknown as Electron.WebContents;
+      const win = BrowserWindow.fromWebContents(wc);
+      const frame = evt.senderFrame as Electron.WebFrameMain | null | undefined;
+      return trustedSkillImportSender({
+        windowAlive: !!win && !win.isDestroyed(),
+        isMainFrame: !!frame && frame === wc.mainFrame,
+        frameUrl: (() => { try { return frame ? frame.url : null; } catch { return null; } })(),
+        webContentsId: wc.id,
+        rendererUrl: rendererUrl ?? null,
+        // The same file createWindow loads when there is no dev server.
+        rendererFilePath: join(__dirname, '../renderer/index.html')
+      });
+    }
+  });
+  for (const [channel, fn] of Object.entries(handlers)) {
+    ipcMain.handle(channel, (evt, ...args) => fn(evt as never, ...args));
+  }
+}
 
 ipcMain.handle('hive:memoryStatus', () => memory.refresh());
 ipcMain.handle('hive:searchMemory', (_evt, query: unknown, wing: unknown) => {
