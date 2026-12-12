@@ -1,3 +1,8 @@
+// The splash's light beams. In a build this module is also its own entry, loaded by a script tag
+// ahead of this one (electron.vite.config.ts, splashRaysEntry), so it is already drawing by the
+// time this bundle runs; this import is the same module instance and adds nothing then. In dev
+// it keeps the beams first in this graph.
+import './splashRays';
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -28,12 +33,13 @@ if (splashMark) {
   const img = document.createElement('img');
   img.src = brandLogo;
   img.alt = 'Nuria Agents';
-  img.style.cssText = 'height:56px;width:56px;display:block;border-radius:14px';
+  // Keeps the .mk class: index.html sizes it (64px) and gives it its red glow.
+  img.className = 'mk';
   splashMark.replaceWith(img);
 }
 
 // The loader stays over the window until the app has its first data (components/bootSplash.ts).
-// Out of #root before the first render, which would otherwise replace it at once.
+// It sits outside #root (index.html), so the first render does not replace it.
 holdBootSplash();
 
 const root = document.getElementById('root');
