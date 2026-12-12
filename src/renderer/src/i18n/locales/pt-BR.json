@@ -133,7 +133,8 @@
     "rename": "Renomear",
     "addNote": "Adicionar nota",
     "editNote": "Editar nota",
-    "archive": "Arquivar"
+    "archive": "Arquivar",
+    "moveToTeam": "Mover para o time"
   },
   "agentRow": {
     "crashed": "TRAVOU",
@@ -2694,6 +2695,39 @@
       "product": "Produto e design",
       "operations": "Operações",
       "writing": "Escrita"
+    }
+  },
+  "teams": {
+    "noTeam": "Sem time",
+    "newTeam": "+ Novo time",
+    "createTitle": "Novo time",
+    "editTitle": "Editar time",
+    "edit": "Editar time",
+    "editNamed": "Editar o time {{name}}",
+    "nameLabel": "Nome",
+    "scopeLabel": "Escopo de trabalho",
+    "scopePlaceholder": "O que este time faz, o que não faz e para quem passa o resto.",
+    "scopeHelp": "Os agentes do time e o orquestrador leem este texto.",
+    "membersLabel": "Agentes",
+    "noAssignable": "Nenhum agente pode entrar em um time agora.",
+    "onTeam": "No time {{name}}",
+    "movesFrom": "Sai de {{name}}",
+    "noScope": "Sem escopo escrito",
+    "delete": "Excluir time",
+    "deleteConfirm_zero": "Excluir o time {{name}}? Nenhum agente é apagado.",
+    "deleteConfirm_one": "Excluir o time {{name}}? O agente fica sem time. Nenhum agente é apagado.",
+    "deleteConfirm_other": "Excluir o time {{name}}? Os {{count}} agentes ficam sem time. Nenhum agente é apagado.",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "create": "Criar time",
+    "errors": {
+      "nameTaken": "Já existe um time com esse nome.",
+      "tooManyTeams": "Limite de times atingido.",
+      "notFound": "Este time não existe mais.",
+      "saveFailed": "Não foi possível salvar o time.",
+      "tooManyMembers": "Limite de membros atingido. Tire de um time os agentes que você não usa mais e tente de novo.",
+      "notAssignable": "Este agente não pode entrar em um time.",
+      "unreadable": "Não foi possível ler o arquivo de times agora. Nada foi alterado; tente de novo em instantes."
     }
   }
 }

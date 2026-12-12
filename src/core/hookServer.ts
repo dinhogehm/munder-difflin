@@ -35,6 +35,7 @@ import type { HookSink } from '../main/hookSink';
 import { liveModelOf } from '../shared/liveModel';
 import type { HookFacts } from '../shared/switchClear';
 import { renderResponseStyle } from '../shared/responseStyle';
+import { nextTeamDelivery, type TeamDeliveryState } from '../shared/teams';
 import type { HookHttpEndpoint } from '../main/hookTransport';
 
 /** Maximum JSON payload bytes in one newline-delimited hook frame. */
@@ -177,6 +178,9 @@ export class HookServer {
    *  prompt only bloats the transcript. One entry per agent is sufficient: an
    *  agent has one live session, and a new session id replaces the old entry. */
   private deliveredGoalByAgent = new Map<string, { sessionId: string | null; goal: string | null }>();
+  /** Teams (stage 1): the <team>/<teams> text last delivered per agent and the
+   *  session it went to. Rule in shared/teams.ts nextTeamDelivery. */
+  private deliveredTeamByAgent = new Map<string, TeamDeliveryState>();
   /** Identity is a session introduction, not context to append on every model step. */
   private deliveredIdentityByAgent = new Map<string, string | null>();
   /** The steer a hook's reply carries, until that reply is written. */
@@ -229,6 +233,42 @@ export class HookServer {
   private onRateLimits?: (agentId: string | undefined, rateLimits: unknown) => void;
   setRateLimitsObserver(cb: ((agentId: string | undefined, rateLimits: unknown) => void) | undefined): void {
     this.onRateLimits = cb;
+  }
+  /** Teams (stage 1): the <team> block for a member, the <teams> block for the
+   *  orchestrator, else null (null for everyone when no team exists), plus the
+   *  team-name lookup for the orchestrator's live roster tag. `namesNow` is
+   *  called once per roster build and returns a plain per-row lookup (null with
+   *  zero teams), so the file and registry are read once per prompt, not once
+   *  per row. Both read main's own teams.json. Set after construction, like
+   *  the observers above. */
+  private teamBlockFor?: (agentId: string) => string | null;
+  private teamNamesNow?: () => ((agentId: string) => string | null) | null;
+  /** Where the last delivered team text outlives a restart (TeamDeliveryLog),
+   *  so a resumed session still gets its revoke. Asked only for an agent not
+   *  yet in deliveredTeamByAgent. */
+  private teamDelivered?: {
+    get: (agentId: string) => TeamDeliveryState | undefined;
+    set: (agentId: string, state: TeamDeliveryState | undefined) => void;
+  };
+  setTeamContext(
+    blockFor: ((agentId: string) => string | null) | undefined,
+    namesNow?: () => ((agentId: string) => string | null) | null,
+    delivered?: {
+      get: (agentId: string) => TeamDeliveryState | undefined;
+      set: (agentId: string, state: TeamDeliveryState | undefined) => void;
+    }
+  ): void {
+    this.teamBlockFor = blockFor;
+    this.teamNamesNow = namesNow;
+    this.teamDelivered = delivered;
+  }
+  /** The roster's team lookup for this prompt, guarded: a throw is no tag. */
+  private teamNameLookup(): ((agentId: string) => string | null) | undefined {
+    let lookup: ((agentId: string) => string | null) | null = null;
+    try { lookup = this.teamNamesNow?.() ?? null; } catch { lookup = null; }
+    if (!lookup) return undefined;
+    const fn = lookup;
+    return (id) => { try { return fn(id) ?? null; } catch { return null; } };
   }
   start(): void {
     this.stopped = false;
@@ -772,7 +812,7 @@ export class HookServer {
     // agent line can carry a `ctx NN%` — god then sees whose context is nearly
     // full when it routes work, instead of guessing from cumulative token spend.
     const roster = wantsRoster
-      ? this.hive.rosterContext((id) => this.contextFor(id))
+      ? this.hive.rosterContext((id) => this.contextFor(id), this.teamNameLookup())
       : null;
 
     // Standing goal (hire Briefing) — durable roster field, re-read every cycle so
@@ -800,6 +840,27 @@ export class HookServer {
           goal = '<goal>\n[Cleared by the operator. Stop following the previous standing goal.]\n</goal>';
         }
       }
+    }
+
+    // Teams (stage 1): a member gets its <team> block, the orchestrator the
+    // <teams> block. Same rule as the goal: once per session, again when the
+    // text changes, and an explicit revoke when it goes away. Nothing at all
+    // when no team exists and none was ever delivered. Hook channel only, never
+    // the system prompt, because names and scopes are editable.
+    let team: string | null = null;
+    if ((event === 'SessionStart' || event === 'UserPromptSubmit') && agentId && this.teamBlockFor) {
+      let text: string | null = null;
+      try { text = this.teamBlockFor(agentId) ?? null; } catch { text = null; }
+      let previous = this.deliveredTeamByAgent.get(agentId);
+      if (!previous) {
+        try { previous = this.teamDelivered?.get(agentId); } catch { previous = undefined; }
+      }
+      const next = nextTeamDelivery(previous, p.session_id ?? null, event, text);
+      if (next.state) {
+        this.deliveredTeamByAgent.set(agentId, next.state);
+        try { this.teamDelivered?.set(agentId, next.state); } catch { /* best effort */ }
+      }
+      team = next.inject;
     }
 
     // Response style (v0.4.10) — the house brief for HOW to answer, user editable
@@ -836,12 +897,15 @@ export class HookServer {
       }
     }
 
-    if (steer || roster || goal || style || identity) {
+    if (steer || roster || team || goal || style || identity) {
       this.emit(agentId, event, p);
       return {
         hookSpecificOutput: {
           hookEventName: event,
-          // ORDER, deliberately: style, stable identity, roster, goal, steer.
+          // ORDER, deliberately: style, stable identity, roster, team, goal, steer.
+          //  - The team block sits beside the roster it explains (the
+          //    orchestrator's) and ahead of the goal, which is the agent's own
+          //    mission and so reads closer to the work.
           //  - The style leads because it is the only invariant piece. It is the
           //    same text on every turn for every agent, so putting it ahead of the
           //    roster (whose token/cost/ctx numbers move every turn) keeps the
@@ -852,7 +916,7 @@ export class HookServer {
           //  - The steer stays last, where it already was. It is the operator
           //    speaking about THIS turn, and the most immediate instruction is
           //    the one that should be read last.
-          additionalContext: [style, identity, roster, goal, steer].filter(Boolean).join('\n\n')
+          additionalContext: [style, identity, roster, team, goal, steer].filter(Boolean).join('\n\n')
         }
       };
     }

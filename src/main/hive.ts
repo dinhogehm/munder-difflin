@@ -4195,7 +4195,10 @@ export class HiveManager {
    * so the hook stays a no-op rather than injecting noise.
    */
   rosterContext(
-    ctxOf?: (agentId: string) => { tokens: number; limit: number } | undefined
+    ctxOf?: (agentId: string) => { tokens: number; limit: number } | undefined,
+    /** Teams (stage 1): the agent's team name from main's own teams.json (never
+     *  fleet.json, which agents can write). Tagged right after the role. */
+    teamOf?: (agentId: string) => string | null
   ): string | null {
     const root = this.root();
     if (!root) return null;
@@ -4226,7 +4229,9 @@ export class HiveManager {
       let anyCtx = false;
       let anyHold = false;
       const rows = shown.map((a) => {
+        const teamName = a.isGod ? null : teamOf?.(a.id) ?? null;
         const bits = [a.role ?? 'agent',
+          ...(teamName ? [`team ${teamName}`] : []),
           typeof a.lastActiveSecAgo === 'number' ? `active ${ago(a.lastActiveSecAgo)}` : 'no activity yet'];
         if (a.sleeping) bits.push('Sleeping');
         if (a.tokens) bits.push(`${Math.round(a.tokens / 1000)}k tok`);

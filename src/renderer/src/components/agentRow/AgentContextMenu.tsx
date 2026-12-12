@@ -12,12 +12,15 @@
  * Pause or Resume asks the control snapshot when the menu opens, because
  * the store does not hold that flag; until it answers the row says Pause.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '@/store/store';
 import { useAgent } from '@/store/useAgent';
 import { disposeTerminal } from '../terminalPool';
+import { applyTeamsResult, teamsErrorKey, useTeams } from '@/store/teams';
+import { showToast } from '../toast';
+import { canAssign, teamOf } from '@shared/teams';
 
 type AgentControlSnapshot = NonNullable<Awaited<ReturnType<typeof window.cth.controlSnapshot>>>;
 
@@ -53,6 +56,18 @@ function AgentMenu({ target, handlers, onClose }: { target: Target; handlers: Ag
   const archiveAgent = useStore((s) => s.archiveAgent);
   const updateAgent = useStore((s) => s.updateAgent);
   const [snap, setSnap] = useState<AgentControlSnapshot | null>(null);
+  // Teams (stage 1): "Move to team" only once a team exists, and never for the
+  // orchestrator, the prep assistant or a temp. The choices unfold in place.
+  const teamsFile = useTeams((s) => s.file);
+  const [teamsOpen, setTeamsOpen] = useState(false);
+  // The menu's drawn height, measured after each render, so the clamp below
+  // keeps the whole menu on screen however many team choices are unfolded.
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuH, setMenuH] = useState(8 * 34);
+  useLayoutEffect(() => {
+    const h = menuRef.current?.offsetHeight;
+    if (h && h !== menuH) setMenuH(h);
+  });
   // While the agent is being moved, Archive is left out: the main process would refuse it.
 
   useEffect(() => {
@@ -95,12 +110,27 @@ function AgentMenu({ target, handlers, onClose }: { target: Target; handlers: Ag
     archiveAgent(agent.id);
   };
 
-  // Keep the menu on screen near the right and bottom edges.
+  const showTeams = teamsFile.teams.length > 0 && canAssign(agent);
+  const currentTeamId = showTeams ? teamOf(teamsFile, agent.id)?.id ?? null : null;
+  const moveTo = async (teamId: string | null) => {
+    if (teamId === currentTeamId) return;
+    const res = await window.cth.teamsAssign(agent.id, teamId).catch(() => null);
+    // A refused or failed move leaves the row where it was: say why.
+    if (!applyTeamsResult(res)) showToast(t(teamsErrorKey(res?.error)), { tone: 'bad' });
+  };
+
+  // Keep the menu on screen near the right and bottom edges, by its measured
+  // height. The menu is capped at the window's height and scrolls past it (24
+  // teams unfolded is taller than a laptop window), so every item stays reachable.
   const left = Math.max(8, Math.min(target.x, window.innerWidth - MENU_W - 8));
-  const top = Math.max(8, Math.min(target.y, window.innerHeight - 8 * 34));
+  // With zero teams the menu keeps today's fixed clamp and has no scroll cap.
+  const top = showTeams
+    ? Math.max(8, Math.min(target.y, window.innerHeight - menuH - 8))
+    : Math.max(8, Math.min(target.y, window.innerHeight - 8 * 34));
 
   return createPortal(
     <div
+      ref={menuRef}
       role="menu" data-agent-menu={agent.id} aria-label={agent.name}
       onMouseDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
@@ -109,6 +139,7 @@ function AgentMenu({ target, handlers, onClose }: { target: Target; handlers: Ag
         background: 'var(--cth-paper-100)', color: 'var(--cth-ink-900)',
         boxShadow: 'inset 0 0 0 1px var(--cth-ink-500), 3px 3px 0 rgba(26,19,32,0.14)',
         display: 'flex', flexDirection: 'column',
+        ...(showTeams ? { maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' as const, boxSizing: 'border-box' as const } : null),
         fontFamily: 'var(--cth-font-ui)', fontSize: 12
       }}
     >
@@ -119,6 +150,27 @@ function AgentMenu({ target, handlers, onClose }: { target: Target; handlers: Ag
       <Item data="hold" label={held ? t('agentMenu.release') : t('agentMenu.hold')} onClick={() => run(hold)} />
       <Rule />
       <Item label={t('agentMenu.rename')} onClick={() => run(() => handlers.onRename(agent.id))} />
+      {showTeams && (
+        <Item
+          data="move-team"
+          label={t('agentMenu.moveToTeam')}
+          expanded={teamsOpen}
+          onClick={() => setTeamsOpen((v) => !v)}
+        />
+      )}
+      {showTeams && teamsOpen && [
+        ...teamsFile.teams.map((tm) => ({ id: tm.id as string | null, name: tm.name })),
+        { id: null, name: t('teams.noTeam') }
+      ].map((opt) => (
+        <Item
+          key={opt.id ?? '__none__'}
+          data={`team-${opt.id ?? 'none'}`}
+          indent
+          checked={opt.id === currentTeamId}
+          label={opt.name}
+          onClick={() => run(() => moveTo(opt.id))}
+        />
+      ))}
       {handlers.onEditNote && !agent.isGod && (
         <Item data="note" label={agent.note ? t('agentMenu.editNote') : t('agentMenu.addNote')} onClick={() => run(() => handlers.onEditNote!(agent.id))} />
       )}
@@ -130,21 +182,63 @@ function AgentMenu({ target, handlers, onClose }: { target: Target; handlers: Ag
 }
 
 function Rule() {
-  return <div style={{ height: 1, background: 'var(--cth-ink-100)', margin: '3px 2px' }} />;
+  // flexShrink 0: when the menu scrolls, a rule must not be squeezed to nothing.
+  return <div style={{ height: 1, flexShrink: 0, background: 'var(--cth-ink-100)', margin: '3px 2px' }} />;
 }
 
-function Item({ label, onClick, danger, data }: { label: string; onClick: () => void; danger?: boolean; data?: string }) {
+function Item({ label, onClick, danger, data, expanded, indent, checked }: {
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  data?: string;
+  /** Set on an item that unfolds choices below it (chevron at the right end). */
+  expanded?: boolean;
+  /** A choice under an unfolded item. */
+  indent?: boolean;
+  /** The current choice among several (shown with a check). */
+  checked?: boolean;
+}) {
   const [hover, setHover] = useState(false);
+  const base = {
+    padding: '6px 8px', border: 'none', textAlign: 'start' as const, font: 'inherit', cursor: 'pointer',
+    background: hover ? 'var(--cth-cream-200)' : 'transparent',
+    color: danger ? 'var(--cth-coral)' : 'inherit'
+  };
+  // Plain items are exactly the pre-teams item: same box, same wrapping.
+  if (!indent && expanded === undefined) {
+    return (
+      <button
+        type="button" role="menuitem" data-menu-item={data ?? label}
+        onClick={onClick}
+        onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+        style={base}
+      >{label}</button>
+    );
+  }
   return (
     <button
-      type="button" role="menuitem" data-menu-item={data ?? label}
+      type="button" role={indent ? 'menuitemradio' : 'menuitem'} data-menu-item={data ?? label}
+      aria-expanded={expanded}
+      aria-checked={indent ? !!checked : undefined}
       onClick={onClick}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       style={{
-        padding: '6px 8px', border: 'none', textAlign: 'start', font: 'inherit', cursor: 'pointer',
-        background: hover ? 'var(--cth-cream-200)' : 'transparent',
-        color: danger ? 'var(--cth-coral)' : 'inherit'
+        ...base,
+        display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0,
+        // The check slot itself is the indent: names start one slot in.
+        ...(indent ? { fontWeight: checked ? 600 : undefined } : null)
       }}
-    >{label}</button>
+    >
+      {indent && (
+        // A fixed check slot on every choice, so all the names line up.
+        <span aria-hidden="true" style={{ width: 12, flexShrink: 0, textAlign: 'center' }}>{checked ? '✓' : ''}</span>
+      )}
+      <span style={indent ? { flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : { flex: 1, minWidth: 0 }}>
+        {label}
+      </span>
+      {expanded !== undefined && (
+        <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--cth-ink-500)' }}>{expanded ? '▾' : '▸'}</span>
+      )}
+    </button>
   );
 }

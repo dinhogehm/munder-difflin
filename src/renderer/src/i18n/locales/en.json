@@ -133,7 +133,8 @@
     "rename": "Rename",
     "addNote": "Add note",
     "editNote": "Edit note",
-    "archive": "Archive"
+    "archive": "Archive",
+    "moveToTeam": "Move to team"
   },
   "agentRow": {
     "crashed": "CRASHED",
@@ -2694,6 +2695,39 @@
       "product": "Product and design",
       "operations": "Operations",
       "writing": "Writing"
+    }
+  },
+  "teams": {
+    "noTeam": "No team",
+    "newTeam": "+ New team",
+    "createTitle": "New team",
+    "editTitle": "Edit team",
+    "edit": "Edit team",
+    "editNamed": "Edit team {{name}}",
+    "nameLabel": "Name",
+    "scopeLabel": "Scope of work",
+    "scopePlaceholder": "What this team does, what it does not do, and who gets the rest.",
+    "scopeHelp": "The team's agents and the orchestrator read this text.",
+    "membersLabel": "Agents",
+    "noAssignable": "No agent can join a team right now.",
+    "onTeam": "On team {{name}}",
+    "movesFrom": "Leaves {{name}}",
+    "noScope": "No scope written",
+    "delete": "Delete team",
+    "deleteConfirm_zero": "Delete the team {{name}}? No agent is deleted.",
+    "deleteConfirm_one": "Delete the team {{name}}? The agent will have no team. No agent is deleted.",
+    "deleteConfirm_other": "Delete the team {{name}}? The {{count}} agents will have no team. No agent is deleted.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create team",
+    "errors": {
+      "nameTaken": "A team with this name already exists.",
+      "tooManyTeams": "Team limit reached.",
+      "notFound": "This team no longer exists.",
+      "saveFailed": "Could not save the team.",
+      "tooManyMembers": "Member limit reached. Take agents you no longer use off their team and try again.",
+      "notAssignable": "This agent cannot join a team.",
+      "unreadable": "The teams file could not be read right now. Nothing changed; try again in a moment."
     }
   }
 }

@@ -33,6 +33,10 @@ import { useRtl } from '@/i18n/useDirection';
 import { windowBarRef } from '@/design/windowChrome';
 import { IconRail, LIST_COLUMN_STYLE, SearchBar, FilterTabs, SectionLabel, statusColor, type ShellView, type StoreSection } from './shell/NuriaShell';
 import { StoreNav, StoreScreen } from './shell/StoreScreen';
+import { TeamModal } from './TeamModal';
+import { useTeams } from '@/store/teams';
+import { NO_TEAM_KEY, groupAgentsByTeam, teamOf, type Team, type TeamsFile } from '@shared/teams';
+import { isTempAgentId } from '@shared/tempAgent';
 
 /** Roster rail width. A fixed 232px is right on a 14" laptop but reads as a
  *  sliver on a 27" display, where names truncate for no reason — so it tracks
@@ -40,6 +44,16 @@ import { StoreNav, StoreScreen } from './shell/StoreScreen';
 const SIDEBAR_WIDTH = 'clamp(232px, 14vw, 340px)';
 /** Remembers the roster collapse across fullscreen sessions and app restarts. */
 const ROSTER_COLLAPSED_KEY = 'cth.fullscreen.rosterCollapsed';
+/** Collapsed team sections (teams, stage 1): a JSON array of team ids and
+ *  NO_TEAM_KEY. A view preference of this window only. */
+const TEAMS_COLLAPSED_KEY = 'cth.roster.collapsedTeams';
+
+function readCollapsedTeams(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TEAMS_COLLAPSED_KEY) ?? '[]');
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+  } catch { return new Set(); }
+}
 
 /** Roster type scale, derived from the shared terminal zoom so Cmd +/- resizes
  *  the whole roster along with the terminal — one knob for the whole view
@@ -64,6 +78,11 @@ function rosterScale(zoom: number) {
     portraitScale,
     portrait: Math.round(PORTRAIT_W * portraitScale)
   };
+}
+
+/** A team heading's tooltip: its scope, or a short note when none is written. */
+function teamTooltip(team: Team, noScope: string): string {
+  return team.scope.trim() ? team.scope : noScope;
 }
 
 function basename(path: string): string {
@@ -91,8 +110,8 @@ const repoLookupsInFlight = new Set<string>();
  *  directories that aren't git repos at all. */
 /** What the roster itself needs of an agent to group and order it (0.5.3,
  *  F25 groundwork, Pam's audit): the rows read their own records. */
-type RosterAgent = Pick<Agent, 'id' | 'isGod' | 'cwd' | 'project' | 'name' | 'ptyId' | 'status'>;
-const useRosterAgents = agentSliceHook(['isGod', 'cwd', 'project', 'name', 'ptyId', 'status'] as const);
+type RosterAgent = Pick<Agent, 'id' | 'isGod' | 'isAssistant' | 'cwd' | 'project' | 'name' | 'ptyId' | 'status'>;
+const useRosterAgents = agentSliceHook(['isGod', 'isAssistant', 'cwd', 'project', 'name', 'ptyId', 'status'] as const);
 function repoKeyOf(agent: RosterAgent): string {
   return repoRootByCwd.get(agent.cwd) || agent.cwd || 'unknown';
 }
@@ -143,6 +162,16 @@ function useResolvedRepoNames(agents: readonly RosterAgent[]): number {
  *  section, everyone else groups by repository. */
 function groupKey(agent: RosterAgent): string {
   return agent.isGod ? '__god__' : repoKeyOf(agent);
+}
+
+/** The section an agent lives in once at least one team exists: the
+ *  orchestrator's, its team's id, or NO_TEAM_KEY. Same rule as
+ *  `groupAgentsByTeam`, so a drop is allowed exactly inside one drawn section. */
+function sectionKey(agent: RosterAgent, teams: TeamsFile): string {
+  if (!teams.teams.length) return groupKey(agent);
+  if (agent.isGod) return '__god__';
+  const team = isTempAgentId(agent.id) ? null : teamOf(teams, agent.id);
+  return team ? team.id : NO_TEAM_KEY;
 }
 
 /** Drag-reorder wiring handed down to each row. */
@@ -198,6 +227,21 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
   // cross-group drop would reorder the array and then snap the row straight back
   // under its own header, which just reads as "reordering is broken".
   const reorderAgents = useStore(s => s.reorderAgents);
+  // Teams (stage 1). With zero teams none of this changes what is drawn.
+  const teamsFile = useTeams(s => s.file);
+  const teamsFileRef = useRef(teamsFile);
+  teamsFileRef.current = teamsFile;
+  const [collapsedTeams, setCollapsedTeams] = useState<Set<string>>(readCollapsedTeams);
+  const toggleTeamSection = (key: string): void => {
+    setCollapsedTeams((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      try { localStorage.setItem(TEAMS_COLLAPSED_KEY, JSON.stringify([...next])); } catch { /* private mode */ }
+      return next;
+    });
+  };
+  // The team dialog: null closed, `{ teamId: null }` create, else edit.
+  const [teamModal, setTeamModal] = useState<{ teamId: string | null } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   // Roster collapse. Persisted because it is a working preference, not a mode:
@@ -228,7 +272,9 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
       if (dragging && dragging !== id) {
         const from = agentsRef.current.find(a => a.id === dragging);
         const to = agentsRef.current.find(a => a.id === id);
-        if (from && to && groupKey(from) === groupKey(to)) reorderAgents(dragging, id);
+        // Teams read through a ref so this object stays the same for the rows.
+        const teams = teamsFileRef.current;
+        if (from && to && sectionKey(from, teams) === sectionKey(to, teams)) reorderAgents(dragging, id);
       }
       setDragId(null);
       setOverId(null);
@@ -268,11 +314,21 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
   // so the list doesn't reshuffle as statuses change.
   const isActive = (a: RosterAgent) => a.status !== 'idle' && a.status !== 'sleeping' && a.status !== 'ghost' && a.status !== 'success';
   const activeCount = agents.filter(isActive).length;
-  const { gods, groups } = useMemo(() => {
+  const searching = query.trim().length > 0;
+  const { gods, groups, teamGroups } = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const hasTeams = teamsFile.teams.length > 0;
     const shown = agents.filter((a) =>
       (filter === 'all' || isActive(a)) &&
-      (!q || a.name.toLowerCase().includes(q) || (a.project ?? '').toLowerCase().includes(q)));
+      (!q || a.name.toLowerCase().includes(q) || (a.project ?? '').toLowerCase().includes(q)
+        || (hasTeams && (teamOf(teamsFile, a.id)?.name ?? '').toLowerCase().includes(q))));
+    // At least one team: the list groups by team only (orchestrator first, no
+    // heading; one section per team in creation order; then "No team"). Empty
+    // teams keep their heading on "All" with no query, so a new team is seen.
+    if (hasTeams) {
+      const byTeam = groupAgentsByTeam(shown, teamsFile, { showEmpty: filter === 'all' && !q });
+      return { gods: byTeam.gods, groups: [] as [string, { label: string; members: RosterAgent[] }][], teamGroups: byTeam.groups };
+    }
     const godList: RosterAgent[] = [];
     // Keyed by absolute repo root (identity); the label is carried alongside so
     // two same-named repos stay two groups but still read by name.
@@ -284,10 +340,10 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
       if (bucket) bucket.members.push(a);
       else byRepo.set(key, { label: repoLabelOf(a), members: [a] });
     }
-    return { gods: godList, groups: [...byRepo.entries()] };
+    return { gods: godList, groups: [...byRepo.entries()], teamGroups: null };
     // repoVersion: rebucket once the async main-repo lookups land.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agents, repoVersion, query, filter]);
+  }, [agents, repoVersion, query, filter, teamsFile]);
 
   // Focus mode: adding (or removing) an agent changes the layout around the
   // focused terminal, but nothing re-fits it, so the grid stays wrong until the
@@ -384,6 +440,9 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
           />
 
           {menu.element}
+          {teamModal && (
+            <TeamModal teamId={teamModal.teamId} agents={agents} onClose={() => setTeamModal(null)} />
+          )}
           <div className="cth-scroll-hidden" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 0 8px' }}>
             {/* The orchestrator runs the floor rather than a checkout: no repository section. */}
             {gods.map(rowFor)}
@@ -393,10 +452,59 @@ export function FullscreenTerminal({ config }: FullscreenTerminalProps) {
                 {members.map(rowFor)}
               </div>
             ))}
-            {gods.length === 0 && groups.length === 0 && (
+            {teamGroups?.map(({ key, team, agents: members }) => {
+              // A query ignores collapse, so a match is never hidden; the
+              // toggle is off meanwhile, so a click cannot flip the saved
+              // state the person cannot see. An empty team has nothing to fold.
+              const collapsed = !searching && members.length > 0 && collapsedTeams.has(key);
+              return (
+                <div key={key}>
+                  <SectionLabel
+                    count={members.length}
+                    collapsed={collapsed}
+                    toggleDisabled={searching}
+                    onToggle={() => toggleTeamSection(key)}
+                    title={team ? teamTooltip(team, t('teams.noScope')) : undefined}
+                    actions={team ? (
+                      <button
+                        type="button"
+                        onClick={() => setTeamModal({ teamId: team.id })}
+                        title={t('teams.edit')}
+                        aria-label={t('teams.editNamed', { name: team.name })}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                          width: 20, height: 20, padding: 0, border: 'none', background: 'transparent',
+                          color: 'var(--cth-ink-500)', cursor: 'pointer'
+                        }}
+                      ><Icon name="edit" /></button>
+                    ) : undefined}
+                  >{team ? team.name : t('teams.noTeam')}</SectionLabel>
+                  {!collapsed && members.map(rowFor)}
+                </div>
+              );
+            })}
+            {gods.length === 0 && groups.length === 0 && !teamGroups?.length && (
               <div style={{ padding: '24px 16px', fontFamily: 'var(--cth-font-ui)', fontSize: 13, color: 'var(--cth-ink-500)', textAlign: 'center' }}>
                 {t('shell.noMatch', 'Nenhum agente encontrado.')}
               </div>
+            )}
+            {/* Teams (stage 1): the one way in to create a team. Quiet, at the
+                end of the list; the '+' beside the search still adds an agent.
+                Hidden while a query filters the list. Colors in global.css.
+                With zero teams this row is the one visible change to the list.
+                The gap above is a margin outside the button and the padding is
+                symmetric, so the hover band centres the label. */}
+            {!searching && (
+              <button
+                type="button"
+                data-team-new=""
+                onClick={() => setTeamModal({ teamId: null })}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+                  marginTop: 6, padding: '8px 14px', border: 'none', cursor: 'pointer',
+                  fontFamily: 'var(--cth-font-ui)', fontSize: 12, textAlign: 'start'
+                }}
+              >{t('teams.newTeam')}</button>
             )}
           </div>
 

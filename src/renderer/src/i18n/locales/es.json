@@ -133,7 +133,8 @@
     "rename": "Cambiar nombre",
     "addNote": "Agregar nota",
     "editNote": "Editar nota",
-    "archive": "Archivar"
+    "archive": "Archivar",
+    "moveToTeam": "Mover al equipo"
   },
   "agentRow": {
     "crashed": "FALLÓ",
@@ -2694,6 +2695,39 @@
       "product": "Producto y diseño",
       "operations": "Operaciones",
       "writing": "Escritura"
+    }
+  },
+  "teams": {
+    "noTeam": "Sin equipo",
+    "newTeam": "+ Nuevo equipo",
+    "createTitle": "Nuevo equipo",
+    "editTitle": "Editar equipo",
+    "edit": "Editar equipo",
+    "editNamed": "Editar el equipo {{name}}",
+    "nameLabel": "Nombre",
+    "scopeLabel": "Alcance del trabajo",
+    "scopePlaceholder": "Qué hace este equipo, qué no hace y a quién pasa el resto.",
+    "scopeHelp": "Los agentes del equipo y el orquestador leen este texto.",
+    "membersLabel": "Agentes",
+    "noAssignable": "Ningún agente puede unirse a un equipo ahora.",
+    "onTeam": "En el equipo {{name}}",
+    "movesFrom": "Sale de {{name}}",
+    "noScope": "Sin alcance escrito",
+    "delete": "Eliminar equipo",
+    "deleteConfirm_zero": "¿Eliminar el equipo {{name}}? Ningún agente se elimina.",
+    "deleteConfirm_one": "¿Eliminar el equipo {{name}}? El agente queda sin equipo. Ningún agente se elimina.",
+    "deleteConfirm_other": "¿Eliminar el equipo {{name}}? Los {{count}} agentes quedan sin equipo. Ningún agente se elimina.",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "create": "Crear equipo",
+    "errors": {
+      "nameTaken": "Ya existe un equipo con ese nombre.",
+      "tooManyTeams": "Se alcanzó el límite de equipos.",
+      "notFound": "Este equipo ya no existe.",
+      "saveFailed": "No se pudo guardar el equipo.",
+      "tooManyMembers": "Se alcanzó el límite de miembros. Quita de su equipo a los agentes que ya no usas e inténtalo de nuevo.",
+      "notAssignable": "Este agente no puede unirse a un equipo.",
+      "unreadable": "No se pudo leer el archivo de equipos ahora. No cambió nada; inténtalo de nuevo en un momento."
     }
   }
 }
