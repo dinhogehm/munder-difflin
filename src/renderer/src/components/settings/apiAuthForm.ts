@@ -4,9 +4,9 @@
  * `apiAuthPreview` takes no secret by design, so nothing it returns can put a
  * key on the screen. The name rules are the ones main checks on save.
  */
-import { HEADER_NAME_RE } from '@shared/integrations';
+import { CLIENT_ID_RE, HEADER_NAME_RE } from '@shared/integrations';
 
-export type ApiAuthMode = 'none' | 'bearer' | 'header' | 'prefix' | 'query' | 'basic' | 'github';
+export type ApiAuthMode = 'none' | 'bearer' | 'header' | 'prefix' | 'query' | 'basic' | 'github' | 'client-token';
 
 export type ApiAuth =
   | { mode: 'none' }
@@ -15,11 +15,13 @@ export type ApiAuth =
   | { mode: 'prefix'; header: string; prefix: string }
   | { mode: 'query'; param: string }
   | { mode: 'basic'; user: string }
-  | { mode: 'github' };
+  | { mode: 'github' }
+  /** A client id + secret exchanged in main for a bearer access token. */
+  | { mode: 'client-token'; clientId: string };
 
 /** Every mode the editor lists: no credential first, then the shapes in rough
  *  order of how often a REST API asks for them. */
-export const API_AUTH_MODES: readonly ApiAuthMode[] = ['none', 'bearer', 'header', 'prefix', 'query', 'basic'];
+export const API_AUTH_MODES: readonly ApiAuthMode[] = ['none', 'bearer', 'header', 'prefix', 'query', 'basic', 'client-token'];
 
 /** The stand in for a secret in anything a person can read. */
 const SECRET_MASK = '****';
@@ -54,6 +56,9 @@ export function apiAuthPreview(auth: ApiAuth): string {
     }
     case 'basic':
       return BASIC_USER_RE.test(auth.user.trim()) ? `Authorization: Basic ${SECRET_MASK}` : '';
+    case 'client-token':
+      // What goes upstream is the access token, never the client secret.
+      return CLIENT_ID_RE.test(auth.clientId.trim()) ? `Authorization: Bearer ${SECRET_MASK}\nAccept: application/json` : '';
     default:
       return '';
   }
@@ -61,7 +66,7 @@ export function apiAuthPreview(auth: ApiAuth): string {
 
 /** Which field of a shape is not filled in yet, or null when it is complete.
  *  A field name, not a sentence: the copy lives in the locale files. */
-export function validateApiAuth(auth: ApiAuth): 'header' | 'prefix' | 'param' | 'user' | null {
+export function validateApiAuth(auth: ApiAuth): 'header' | 'prefix' | 'param' | 'user' | 'clientId' | null {
   switch (auth.mode) {
     case 'header':
       return HEADER_NAME_RE.test(auth.header.trim()) ? null : 'header';
@@ -72,6 +77,8 @@ export function validateApiAuth(auth: ApiAuth): 'header' | 'prefix' | 'param' | 
       return QUERY_PARAM_RE.test(auth.param.trim()) ? null : 'param';
     case 'basic':
       return BASIC_USER_RE.test(auth.user.trim()) ? null : 'user';
+    case 'client-token':
+      return CLIENT_ID_RE.test(auth.clientId.trim()) ? null : 'clientId';
     default:
       return null;
   }

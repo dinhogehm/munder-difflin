@@ -100,7 +100,15 @@ interface Row {
 /** A row's tone as a Classic badge's status. */
 const BADGE: Record<LookTone, StatusKind> = { ok: 'success', warn: 'waiting', bad: 'blocked', off: 'idle' };
 
-export function IntegrationsScreen({ config }: { config: HarnessConfig | null }) {
+/** `hubAsk` and `onHub` are the Store's side menu driving the three parts:
+ *  a new `hubAsk.n` asks for a part (what waits to save still asks first),
+ *  `onHub` reports the part on show. With `onHub` the screen draws no tabs of
+ *  its own. */
+export function IntegrationsScreen({ config, hubAsk, onHub }: {
+  config: HarnessConfig | null;
+  hubAsk?: { tab: HubTab; n: number } | null;
+  onHub?: (tab: HubTab) => void;
+}) {
   // One draft for the screen: every pane stages into it, the footer commits it.
   const [draft] = useState(createSettingsDraft);
   useSyncExternalStore(draft.subscribe, draft.version);
@@ -108,12 +116,15 @@ export function IntegrationsScreen({ config }: { config: HarnessConfig | null })
   useEffect(() => () => { draft.reset(); }, [draft]);
   return (
     <SettingsFrameProvider draft={draft}>
-      {config ? <Body config={config} draft={draft} /> : null}
+      {config ? <Body config={config} draft={draft} hubAsk={hubAsk} onHub={onHub} /> : null}
     </SettingsFrameProvider>
   );
 }
 
-function Body({ config, draft }: { config: HarnessConfig; draft: SettingsDraft }) {
+function Body({ config, draft, hubAsk, onHub }: {
+  config: HarnessConfig; draft: SettingsDraft;
+  hubAsk?: { tab: HubTab; n: number } | null; onHub?: (tab: HubTab) => void;
+}) {
   const { t } = useTranslation();
   const agents = useStore((s) => s.agents);
   const godName = agents.find((a) => a.isGod)?.name ?? t('integrations.screen.orchestrator');
@@ -148,7 +159,7 @@ function Body({ config, draft }: { config: HarnessConfig; draft: SettingsDraft }
 
   /* ---- the picked item --------------------------------------------------- */
   const [selected, setPicked] = useState<string | null>(() => peekWantedIntegration());
-  const [hubTab, setHubTab] = useState<HubTab>(() => hubTabOf(peekWantedIntegration()));
+  const [hubTab, setHubTab] = useState<HubTab>(() => { const w = peekWantedIntegration(); return w ? hubTabOf(w) : hubAsk?.tab ?? 'apps'; });
   /** A pick opens the tab it is on. */
   const setSelected = (key: string | null) => { setPicked(key); if (key) setHubTab(hubTabOf(key)); };
   // Taken once the screen is up, so a second open of it starts on its own.
@@ -342,6 +353,10 @@ function Body({ config, draft }: { config: HarnessConfig; draft: SettingsDraft }
     if (next === hubTab) return;
     ask(() => { setHubTab(next); setPicked(null); setNote(null); });
   };
+  // The Store's side menu: it asks for a part, and hears which one is on show.
+  const askN = hubAsk?.n;
+  useEffect(() => { if (hubAsk) pickHub(hubAsk.tab); }, [askN]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onHub?.(hubTab); }, [hubTab]); // eslint-disable-line react-hooks/exhaustive-deps
   // A door asked for an item while the screen is already on show.
   useEffect(() => {
     const onOpen = () => { const item = takeWantedIntegration(); if (item) select(item); };
@@ -416,7 +431,7 @@ function Body({ config, draft }: { config: HarnessConfig; draft: SettingsDraft }
 
   return (
     <div ref={root} style={{ height: 'min(680px, 72vh)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--cth-font-ui)', color: 'var(--cth-ink-900)' }} data-integrations-screen="settings">
-      <HubTabs value={hubTab} onChange={pickHub} />
+      {!onHub && <HubTabs value={hubTab} onChange={pickHub} />}
       {hubTab === 'apps' && (
         <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, paddingTop: 10 }} data-integrations-kinds>
           <KindCard kind="in" icon="arrow-right" count={onCount('in')} on={kindFilter === 'in'} onPress={() => setKindFilter(kindFilter === 'in' ? null : 'in')} />
@@ -562,6 +577,7 @@ function ItemRow({ row: r, selected, onPick, tile = false }: { row: Row; selecte
     <button
       type="button"
       onClick={() => onPick(r.key)}
+      title={r.line ? `${r.name}. ${r.line}` : r.name}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       aria-current={selected || undefined}
@@ -577,10 +593,10 @@ function ItemRow({ row: r, selected, onPick, tile = false }: { row: Row; selecte
       <ServiceLogo id={r.logo} size={r.compact ? 24 : 32} title={r.name} />
       <span style={{ minWidth: 0, display: 'block' }}>
         <span style={{
-          display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: r.mono ? 1 : 2, overflow: 'hidden', overflowWrap: 'anywhere',
           fontSize: r.mono ? 12 : 13, lineHeight: '17px', fontFamily: r.mono ? 'var(--cth-font-mono)' : undefined
         }}>{r.name}</span>
-        <span style={{ display: 'block', fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.line}</span>
+        <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', overflowWrap: 'anywhere' }}>{r.line}</span>
       </span>
       <RowChip row={r} />
     </button>

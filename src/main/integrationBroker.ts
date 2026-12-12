@@ -32,10 +32,12 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Readable } from 'node:stream';
 import {
   type IntegrationRecord,
+  type ApiAuthParts,
   buildAuthRequest,
   resolveUpstreamUrl,
   authTypeNeedsSecret
 } from '../shared/integrations';
+import { ClientTokenError, createClientTokenCache, withClientToken, type ClientTokenCache } from './clientTokenCache';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB request-body cap
@@ -114,6 +116,14 @@ export interface IntegrationBrokerDeps {
    * Absent: nothing is logged.
    */
   log?: (event: ConnectionCallEvent) => void;
+  /**
+   * The access tokens of 'client-token' connections (main/clientTokenCache.ts),
+   * shared with Test connection so both reuse one token. Absent: the broker
+   * keeps its own.
+   */
+  clientTokens?: ClientTokenCache;
+  /** Upstream fetch (injected for tests). Absent: the global fetch. */
+  fetchImpl?: typeof fetch;
 }
 
 /** One call through the broker to a connection, once it has ended. Never the
@@ -149,9 +159,11 @@ export class IntegrationBroker {
   private readonly byToken = new Map<string, Capability>();
   /** workerId -> token, for revoke. */
   private readonly byWorker = new Map<string, string>();
+  private readonly clientTokens: ClientTokenCache;
 
   constructor(deps: IntegrationBrokerDeps) {
     this.deps = deps;
+    this.clientTokens = deps.clientTokens ?? createClientTokenCache();
   }
 
   /** Bind a loopback port (0 ⇒ OS-assigned). Resolves the bound port. */
@@ -425,7 +437,37 @@ export class IntegrationBroker {
   ): Promise<void> {
     const body = await this.readBody(req, res);
     if (body === null) return;
-    const sent = await this.send(req, rec, upstream, secret, body.bytes);
+    let sent: Awaited<ReturnType<IntegrationBroker['send']>>;
+    if (rec.authType === 'client-token') {
+      // The client secret is exchanged for an access token here in main; only
+      // the access token goes upstream. A 401 retries once with a new token.
+      // Accept: application/json is injected only when the worker asked for no
+      // specific media type (none, or only */*), so an agent can still ask for
+      // e.g. a file download; CXM PipeRun needs JSON or it redirects to /login.
+      const workerAccept = req.headers.accept;
+      const acceptOwn = typeof workerAccept === 'string' && workerAccept.trim() !== '' && workerAccept.trim() !== '*/*';
+      try {
+        sent = await withClientToken(
+          this.clientTokens, rec, secret ?? '',
+          (injected) => {
+            const headers = { ...injected };
+            if (acceptOwn) delete headers.accept;
+            return this.send(req, upstream, { headers, query: {} }, body.bytes);
+          },
+          (s) => ('error' in s ? undefined : s.response.status),
+          (s) => {
+            if ('error' in s) return;
+            clearTimeout(s.timer);
+            s.response.body?.cancel().catch(() => { /* already closed */ });
+          }
+        );
+      } catch (e) {
+        const why = e instanceof ClientTokenError ? e.message : 'token exchange failed';
+        return IntegrationBroker.sendError(res, 502, 'token_exchange_failed', `could not get an access token for this connection (${why}); ask the person to check the client id and secret in Settings`);
+      }
+    } else {
+      sent = await this.send(req, upstream, buildAuthRequest(rec, secret), body.bytes);
+    }
     if ('error' in sent) return IntegrationBroker.sendError(res, 502, 'bad_gateway', `upstream request failed: ${sent.error}`);
     await this.stream(res, sent);
   }
@@ -447,9 +489,8 @@ export class IntegrationBroker {
   /** One upstream request with the credential injected. */
   private async send(
     req: IncomingMessage,
-    rec: IntegrationRecord,
     upstream: URL,
-    secret: string | undefined,
+    auth: ApiAuthParts,
     body: Buffer | undefined
   ): Promise<{ response: Response; timer: NodeJS.Timeout } | { error: string }> {
     const method = (req.method ?? 'GET').toUpperCase();
@@ -463,7 +504,7 @@ export class IntegrationBroker {
       else if (typeof v === 'string') outHeaders[key] = v;
     }
     if (!outHeaders['user-agent']) outHeaders['user-agent'] = DEFAULT_USER_AGENT;
-    const { headers: injected, query: injectedQuery } = buildAuthRequest(rec, secret);
+    const { headers: injected, query: injectedQuery } = auth;
     for (const [k, v] of Object.entries(injected)) {
       delete outHeaders[k]; // ensure the worker can't shadow an injected header
       outHeaders[k] = v;
@@ -475,7 +516,7 @@ export class IntegrationBroker {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), UPSTREAM_TIMEOUT_MS);
     try {
-      const response = await fetch(upstream, {
+      const response = await (this.deps.fetchImpl ?? fetch)(upstream, {
         method,
         headers: outHeaders,
         body: body as BodyInit | undefined,

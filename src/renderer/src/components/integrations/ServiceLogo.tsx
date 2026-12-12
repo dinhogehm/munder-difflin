@@ -23,10 +23,11 @@ import { BRAND_MARKS, type BrandMark, type BrandMarkId } from './serviceLogoMark
 import slackLogo from '@/assets/logos/slack.png?url';
 import openaiLogo from '@/assets/logos/openai.png?url';
 import mondayLogo from '@/assets/logos/monday.png?url';
+import nuriaLogo from '@/assets/nuria-mark.png?url';
 
 export type ServiceLogoId =
   | 'slack' | 'github' | 'linear' | 'telegram' | 'jira' | 'confluence' | 'notion' | 'stripe'
-  | 'sentry' | 'hubspot' | 'razorpay' | 'monday'
+  | 'sentry' | 'hubspot' | 'razorpay' | 'monday' | 'piperun' | 'nuria'
   | 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'groq'
   | 'gmail' | 'googlecalendar' | 'googledrive'
   | 'webhook' | 'rest' | 'key';
@@ -38,11 +39,11 @@ type GenericId = 'webhook' | 'rest' | 'key';
 const MARKS: Record<Exclude<ServiceLogoId, GenericId>, BrandMark> = BRAND_MARKS;
 
 /** The logo files behind the marks that say `image`. */
-const IMAGES: Partial<Record<BrandMarkId, string>> = { slack: slackLogo, openai: openaiLogo, monday: mondayLogo };
+const IMAGES: Partial<Record<BrandMarkId, string>> = { slack: slackLogo, openai: openaiLogo, monday: mondayLogo, nuria: nuriaLogo };
 
 const LABEL: Record<ServiceLogoId, string> = {
   slack: 'Slack', github: 'GitHub', linear: 'Linear', telegram: 'Telegram', jira: 'Jira', confluence: 'Confluence',
-  notion: 'Notion', stripe: 'Stripe', sentry: 'Sentry', hubspot: 'HubSpot', razorpay: 'Razorpay', monday: 'monday.com',
+  notion: 'Notion', stripe: 'Stripe', sentry: 'Sentry', hubspot: 'HubSpot', razorpay: 'Razorpay', monday: 'monday.com', piperun: 'PipeRun', nuria: 'Nuria',
   anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google Gemini', openrouter: 'OpenRouter', groq: 'Groq',
   gmail: 'Gmail', googlecalendar: 'Google Calendar', googledrive: 'Google Drive',
   webhook: 'Webhook', rest: 'REST API', key: 'Key'
@@ -67,7 +68,7 @@ const PROVIDER_IDS: ReadonlySet<string> = new Set(Object.values(PROVIDER_ENV));
 const NAMES: ReadonlyArray<readonly [RegExp, ServiceLogoId]> = [
   [/slack/, 'slack'], [/github/, 'github'], [/linear/, 'linear'], [/telegram/, 'telegram'],
   [/confluence|atlassian\.net\/wiki/, 'confluence'], [/jira|atlassian\.net/, 'jira'], [/notion/, 'notion'], [/stripe/, 'stripe'],
-  [/sentry/, 'sentry'], [/hubspot|hubapi/, 'hubspot'], [/razorpay/, 'razorpay'], [/monday/, 'monday'],
+  [/sentry/, 'sentry'], [/hubspot|hubapi/, 'hubspot'], [/razorpay/, 'razorpay'], [/monday/, 'monday'], [/piperun|pipe\.run/, 'piperun'], [/nuria/, 'nuria'],
   [/anthropic/, 'anthropic'], [/openrouter/, 'openrouter'], [/openai/, 'openai'], [/gemini|generativelanguage/, 'gemini'], [/groq/, 'groq'],
   [/gmail|google[- ]mail/, 'gmail'], [/google[- ]calendar/, 'googlecalendar'], [/google[- ]drive/, 'googledrive']
 ];
