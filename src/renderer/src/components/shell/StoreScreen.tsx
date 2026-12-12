@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AGENT_TEMPLATES, TEMPLATE_CATEGORY_LABEL, templateManifest, type AgentTemplate, type TemplateCategory } from '@shared/agentTemplates';
+import { AGENT_TEMPLATES, TEMPLATE_CATEGORY_LABEL, TEMPLATE_CATEGORY_ORDER, templateManifest, type AgentTemplate, type TemplateCategory } from '@shared/agentTemplates';
 import type { LibraryItem } from '../../../../preload';
 import { IntegrationsScreen } from '../integrations/IntegrationsScreen';
 import { SkillsTab } from '../SkillsTab';
@@ -48,7 +48,7 @@ function Page({ title, subtitle, action, children }: { title: string; subtitle: 
   );
 }
 
-function SectionHead({ title, count }: { title: string; count?: number }) {
+function SectionHead({ title, count, action }: { title: string; count?: number; action?: ReactNode }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'baseline', gap: 8, margin: '28px 0 8px', paddingTop: 20,
@@ -56,6 +56,7 @@ function SectionHead({ title, count }: { title: string; count?: number }) {
     }}>
       <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--cth-ink-900)' }}>{title}</span>
       {count !== undefined && <span style={{ fontSize: 13, color: 'var(--cth-ink-500)' }}>{count}</span>}
+      {action && <span style={{ marginLeft: 'auto' }}>{action}</span>}
     </div>
   );
 }
@@ -161,28 +162,93 @@ function SkillLibrary() {
   );
 }
 
+/** How many templates a category shows before "Ver tudo". */
+const TEMPLATES_PER_CATEGORY = 4;
+
+/** Lower case without accents, so "cobranca" finds "Cobrança". */
+const foldText = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 /** Ready-made agents (shared/agentTemplates.ts): picking one opens Add Agent pre-filled. */
 function AgentTemplates() {
   const { t } = useTranslation();
   const enqueuePendingHires = useStore((s) => s.enqueuePendingHires);
   const setAddAgentOpen = useStore((s) => s.setAddAgentOpen);
+  const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<ReadonlySet<TemplateCategory>>(() => new Set());
   // The template's text in the app's language; the Portuguese of the data file when a key is missing.
   const tt = (tpl: AgentTemplate, field: 'name' | 'role' | 'result' | 'goal'): string => t(`agentTemplates.${tpl.id}.${field}`, tpl[field]);
   const pick = (tpl: AgentTemplate) => {
     enqueuePendingHires([templateManifest(tpl, { name: tt(tpl, 'name'), role: tt(tpl, 'role'), goal: tt(tpl, 'goal') })]);
     setAddAgentOpen(true);
   };
-  const order: TemplateCategory[] = ['coding', 'product', 'operations', 'writing'];
+  const toggle = (cat: TemplateCategory) => setExpanded((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(cat)) next.add(cat);
+    return next;
+  });
+  const catLabel = (cat: TemplateCategory): string => t(`agentTemplates.category.${cat}`, TEMPLATE_CATEGORY_LABEL[cat]);
+  // Every word typed must appear in the name, role, result or category label, in the language on screen.
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
+  const matches = (tpl: AgentTemplate): boolean => {
+    if (!searching) return true;
+    const hay = foldText(`${tt(tpl, 'name')} ${tt(tpl, 'role')} ${tt(tpl, 'result')} ${catLabel(tpl.category)}`);
+    return words.every((w) => hay.includes(w));
+  };
+  const sections = TEMPLATE_CATEGORY_ORDER
+    .map((cat) => ({ cat, list: AGENT_TEMPLATES.filter((x) => x.category === cat && matches(x)) }))
+    .filter((s) => s.list.length > 0);
   return (
     <>
-      {order.map((cat) => {
-        const list = AGENT_TEMPLATES.filter((x) => x.category === cat);
-        if (list.length === 0) return null;
+      <label style={{
+        height: 36, display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px',
+        borderRadius: 'var(--cth-radius-md)', background: 'var(--cth-cream-200)', color: 'var(--cth-ink-500)'
+      }}>
+        {ShellIcon.search(16)}
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('shell.searchAgents', 'Buscar agentes prontos')}
+          aria-label={t('shell.searchAgents', 'Buscar agentes prontos')}
+          style={{
+            flex: 1, minWidth: 0, height: '100%', border: 'none', outline: 'none', background: 'transparent',
+            borderRadius: 0, padding: 0, fontFamily: 'var(--cth-font-ui)', fontSize: 14, color: 'var(--cth-ink-900)'
+          }}
+        />
+      </label>
+      {sections.length === 0 && (
+        <div role="status" style={{ padding: '28px 8px 4px', fontFamily: 'var(--cth-font-ui)', fontSize: 14, color: 'var(--cth-ink-500)' }}>
+          {t('shell.noAgentsFound', 'Nenhum agente pronto encontrado.')}
+        </div>
+      )}
+      {sections.map(({ cat, list }) => {
+        // A search shows every match; otherwise a category opens with its first few.
+        const collapsible = !searching && list.length > TEMPLATES_PER_CATEGORY;
+        const open = expanded.has(cat);
+        const shown = collapsible && !open ? list.slice(0, TEMPLATES_PER_CATEGORY) : list;
+        const toggleLabel = open ? t('shell.seeLess', 'Ver menos') : t('shell.seeAll', 'Ver tudo');
+        const gridId = `agent-templates-${cat}`;
         return (
           <div key={cat}>
-            <SectionHead title={t(`agentTemplates.category.${cat}`, TEMPLATE_CATEGORY_LABEL[cat])} count={list.length} />
-            <div style={GRID}>
-              {list.map((tpl) => (
+            <SectionHead
+              title={catLabel(cat)}
+              count={list.length}
+              action={collapsible && (
+                <button
+                  onClick={() => toggle(cat)}
+                  aria-expanded={open}
+                  aria-controls={gridId}
+                  aria-label={`${toggleLabel}: ${catLabel(cat)}`}
+                  style={{
+                    border: 'none', background: 'transparent', padding: '2px 4px', cursor: 'pointer',
+                    fontFamily: 'var(--cth-font-ui)', fontSize: 13, fontWeight: 500, color: 'var(--cth-accent)'
+                  }}
+                >{toggleLabel}</button>
+              )}
+            />
+            <div id={gridId} style={GRID}>
+              {shown.map((tpl) => (
                 <CatalogRow
                   key={tpl.id}
                   icon={<SpritePortrait character={tpl.character as never} size={40} />}
