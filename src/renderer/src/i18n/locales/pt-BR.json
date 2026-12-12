@@ -1,4 +1,12 @@
 {
+  "mcpGrants": {
+    "title": "Por agente"
+  },
+  "mcpCatalog": {
+    "nuria": {
+      "description": "Lê a sua conta Nuria: atendimentos, helpdesk, base de conhecimento, catálogo e pesquisas. Somente leitura, com a sessão deste app; o agente nunca vê o token. Inclui dados pessoais dos seus clientes."
+    }
+  },
   "common": {
     "on": "ligado",
     "off": "desligado",
@@ -219,7 +227,9 @@
       "agentsModels": "Agentes e modelos",
       "autonomyBudgets": "Autonomia e orçamentos",
       "voice": "Voz do orquestrador",
-      "memoryKnowledge": "Memória e conhecimento"
+      "memoryKnowledge": "Memória e conhecimento",
+      "account": "Conta Nuria",
+      "mcpServers": "Servidores MCP"
     },
     "changeHome": {
       "newHome": "Nova pasta principal",
@@ -2694,6 +2704,162 @@
       "product": "Produto e design",
       "operations": "Operações",
       "writing": "Escrita"
+    }
+  },
+  "nuriaAuth": {
+    "page": {
+      "successTitle": "Pronto!",
+      "successBody": "Pode fechar esta aba e voltar ao Nuria Agents.",
+      "badRequestTitle": "Pedido inválido",
+      "badRequestBody": "Este retorno não veio do login que o Nuria Agents abriu. Pode fechar esta aba.",
+      "deniedTitle": "Login cancelado",
+      "deniedBody": "Você cancelou o login. Pode fechar esta aba e voltar ao Nuria Agents.",
+      "failedTitle": "Não deu certo",
+      "failedBody": "Volte ao Nuria Agents e tente de novo."
+    },
+    "error": {
+      "timeout": "O tempo para entrar acabou.",
+      "network": "Não foi possível falar com a Nuria. Verifique sua conexão.",
+      "denied": "Você cancelou o login.",
+      "expiredCode": "O login expirou. Tente de novo.",
+      "clientRejected": "A Nuria recusou este app. Tente de novo.",
+      "issMismatch": "A resposta do login não veio da Nuria. Tente de novo.",
+      "badResponse": "A Nuria respondeu algo inesperado. Tente de novo.",
+      "cancelled": "Login cancelado.",
+      "unknown": "Não foi possível entrar. Tente de novo.",
+      "offline": "Sem conexão com a internet. Conecte-se e tente de novo.",
+      "noKeychain": "Este computador não tem um chaveiro seguro — sua sessão não ficará salva.",
+      "keychainUnreadable": "Não foi possível ler o chaveiro deste computador — sua sessão não ficará salva.",
+      "server": "A Nuria não respondeu como esperado. Tente de novo em instantes."
+    },
+    "account": {
+      "signOut": "Sair",
+      "signOutConfirm": "Sair da conta Nuria?",
+      "signOutDetail": "Os agentes em execução serão encerrados e o app voltará para a tela de login.",
+      "signOutBrowserNote": "Você continuará conectado à Nuria no navegador.",
+      "signOutFloors": "Janelas de andar também serão fechadas.",
+      "cancel": "Cancelar",
+      "title": "Conta Nuria",
+      "unnamed": "Conta Nuria",
+      "signedInAs": "Conectado como",
+      "workspace": "Workspace",
+      "noWorkspace": "—",
+      "permissions": "Permissões concedidas",
+      "permissionsUnknown": "Permissões não informadas pela Nuria",
+      "broaderGrant": "A Nuria concedeu permissões de escrita que não pedimos.",
+      "unknownGrant": "A Nuria não informou quais permissões concedeu.",
+      "grantConfirm": "Os agentes ficam sem acesso à Nuria até você confirmar.",
+      "since": "Conectado desde {{date}}",
+      "switchNote": "Para usar outro workspace, saia aqui e também saia da Nuria no navegador.",
+      "mcpTitle": "Agentes podem consultar a Nuria",
+      "mcpOnAll": "Ligado para todos os agentes.",
+      "mcpOnGod": "Ligado para o {{godName}}.",
+      "mcpOnSome_one": "Ligado para {{count}} agente.",
+      "mcpOnSome_other": "Ligado para {{count}} agentes.",
+      "mcpOnNone": "Ligado, mas nenhum agente tem acesso ainda.",
+      "mcpWhere": "Para escolher agente por agente, abra Configurações → {{section}} e escolha o agente em “Por agente”.",
+      "mcpOff": "Desligado. Nenhum agente acessa a sua conta Nuria.",
+      "mcpEnableGod": "Só o {{godName}}",
+      "mcpEnableAll": "Todos os agentes",
+      "mcpDisable": "Desligar",
+      "mcpNote": "Somente leitura. Inclui dados pessoais dos seus clientes. Só agentes Claude nesta versão.",
+      "offline": "Sem conexão com a Nuria — usando a sessão salva.",
+      "expired": "Sua sessão expirou.",
+      "signOutTitle": "Sair da conta",
+      "signOutWhat": "Ao sair: os agentes em execução são encerrados, as automações param e o app reinicia na tela de login. Se houver edições não salvas no editor, o app pergunta antes. Seus agentes, tarefas e histórico continuam salvos neste computador.",
+      "signOutFailed": "Não foi possível sair. Tente de novo.",
+      "avatar": "Conta Nuria: {{name}}",
+      "avatarExpired": "Conta Nuria: sessão expirada",
+      "avatarOffline": "Conta Nuria: sem conexão",
+      "expiredWhat": "Os agentes continuam rodando; a Nuria para agentes fica desligada até você entrar de novo.",
+      "sinceLabel": "Desde",
+      "workspaceUnnamed": "Sem nome ({{id}})",
+      "lastAccount": "Última conta"
+    },
+    "paused": {
+      "title": "Nuria Agents",
+      "notification": "O Nuria Agents está esperando você entrar. As automações estão pausadas."
+    },
+    "floor": {
+      "waitMain": "Entre na janela principal do Nuria Agents."
+    },
+    "door": {
+      "title": "Nuria Agents",
+      "subtitle": "Entre com sua conta Nuria para continuar.",
+      "button": "Entrar com a Nuria",
+      "hint": "Vamos abrir o navegador. Depois de entrar, volte para este app.",
+      "language": "Idioma",
+      "noAccount": "Não tem conta?",
+      "signup": "Criar conta na Nuria",
+      "opening": "Abrindo o navegador…",
+      "waiting": "Conclua o login no navegador.",
+      "reopen": "Abrir de novo",
+      "copyLink": "Copiar link",
+      "copied": "Link copiado.",
+      "copyLinkHint": "Abra o link em um navegador neste computador.",
+      "cancel": "Cancelar",
+      "browserError": "O navegador mostrou um erro?",
+      "browserErrorRetry": "Tentar de novo",
+      "countdown": "O tempo para entrar acaba em {{seconds}} s.",
+      "exchanging": "Finalizando…",
+      "signedIn": "Pronto! Você entrou.",
+      "retry": "Tentar de novo",
+      "helpToggle": "Problemas para entrar?",
+      "help": "O login acontece no seu navegador, no site da Nuria — este app nunca vê sua senha. Se o navegador não abriu, use “Abrir de novo” ou “Copiar link” e cole o link em um navegador deste computador. Se aparecer um erro na página da Nuria, volte aqui e clique em “Tentar de novo”. Você tem 10 minutos para concluir.",
+      "skip": "Continuar sem entrar",
+      "storeRepair": "Ver em Configurações",
+      "markAlt": "Nuria"
+    },
+    "floorDoor": {
+      "title": "Esperando a janela principal",
+      "body": "Entre na janela principal do Nuria Agents. Esta janela abre sozinha quando você entrar."
+    },
+    "reauth": {
+      "banner": "Sua sessão da Nuria expirou.",
+      "action": "Entrar de novo",
+      "dialogTitle": "Entrar de novo na Nuria",
+      "dialogBody": "Os agentes continuam rodando. Entre de novo para voltar a usar a sua conta Nuria.",
+      "close": "Fechar"
+    },
+    "mismatch": {
+      "title": "Outra conta Nuria",
+      "body": "Você entrou como {{to}}, mas este app estava conectado como {{from}}.",
+      "note": "Para usar a nova conta, o app encerra os agentes em execução e reinicia.",
+      "useNew": "Usar {{to}} e reiniciar",
+      "keepOld": "Cancelar e entrar como {{from}}",
+      "unknown": "uma conta não identificada"
+    },
+    "banner": {
+      "offline": "Sem conexão com a Nuria. Usando a sessão salva.",
+      "dismiss": "Dispensar aviso"
+    },
+    "consent": {
+      "title": "Permitir que os agentes consultem dados da sua conta Nuria?",
+      "body": "Atendimentos, base de conhecimento, catálogo e pesquisas, somente leitura.",
+      "note": "Inclui dados pessoais dos seus clientes. Os agentes nunca veem sua senha nem o token. Você pode mudar isso depois em Configurações → Conta Nuria.",
+      "god": "Só o {{godName}}",
+      "all": "Todos os agentes",
+      "later": "Agora não",
+      "savedGod": "Pronto: o {{godName}} pode consultar a Nuria a partir do próximo início.",
+      "savedAll": "Pronto: os agentes podem consultar a Nuria a partir do próximo início.",
+      "failed": "Não foi possível salvar. Tente de novo em Configurações → Conta Nuria."
+    },
+    "scope": {
+      "nuria_read": "Nuria (leitura)",
+      "helpdesk_read": "Helpdesk (leitura)",
+      "knowledge_read": "Base de conhecimento (leitura)",
+      "catalog_read": "Catálogo (leitura)",
+      "atendimento_read": "Atendimentos (leitura)",
+      "surveys_read": "Pesquisas (leitura)",
+      "helpdesk_write": "Helpdesk (escrita)",
+      "knowledge_write": "Base de conhecimento (escrita)",
+      "catalog_write": "Catálogo (escrita)"
+    },
+    "mcpRow": {
+      "group": "Conta Nuria",
+      "groupNote": "Usa a sessão deste app, sem chave nem segredo. Ligue ou desligue em Configurações → Conta Nuria.",
+      "off": "Desligado. Nenhum agente acessa a sua conta Nuria.",
+      "open": "Abrir Conta Nuria"
     }
   }
 }

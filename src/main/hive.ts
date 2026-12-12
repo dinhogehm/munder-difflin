@@ -58,6 +58,7 @@ import {
   type AgentProvider
 } from '../shared/agentProvider';
 import { MCP_CATALOG, mcpServerConfig, type McpServerConfig } from '../shared/mcpCatalog';
+import { NURIA_MCP_CATALOG_ID } from '../shared/nuriaAuth';
 import { agentSandboxBlock } from '../shared/agentSandbox';
 import { cleanCustomMcp, customMcpKey, customMcpSpec, type AgentCustomMcpServer } from '../shared/agentMcp';
 import { skillsOffSettings } from '../shared/agentSkills';
@@ -1893,7 +1894,7 @@ export class HiveManager {
     const args: string[] = [];
     if (!claudeProvider) return { args, env };
 
-    args.push('--append-system-prompt', this.injectedPrompt(meta, dir, root, opts.semanticMemory ?? false, opts.knowledgeGraph ?? false, opts.kgCliPath));
+    args.push('--append-system-prompt', this.injectedPrompt(meta, dir, root, opts.semanticMemory ?? false, opts.knowledgeGraph ?? false, opts.kgCliPath, opts.mcpDefaults?.[NURIA_MCP_CATALOG_ID]?.enabled === true));
 
     // Phase 1 — autonomy: attach lifecycle hooks via --settings (no edits to the
     // user's repo) so the agent reports activity and drains its inbox on Stop.
@@ -2424,6 +2425,16 @@ export class HiveManager {
       // A local server gets its command, with `<cwd>` (filesystem/git) set to
       // the agent cwd so it stays workspace-scoped; a hosted app gets its
       // address. Neither gets `env`: see mcpServerConfig.
+      if (e.id === NURIA_MCP_CATALOG_ID) {
+        // "Entrar com a Nuria" (design §4): the bundled stdio bridge to the
+        // broker's /nuria/mcp route. It reads $MD_AGENT_DIR/.broker on every
+        // request; no Nuria token is ever in the agent's env or files.
+        let script: string;
+        try { script = officePaths().bundled('md-nuria-mcp.cjs'); } catch { continue; }
+        if (!agentDir) continue;
+        out[`munder-${e.id}`] = { command: this.nodeCommand(), args: [script], env: { MD_AGENT_DIR: agentDir } };
+        continue;
+      }
       if (e.id === 'browser-vault') {
         // Bundled node and script; the agent folder so it finds its broker handle.
         let script: string;
@@ -2626,7 +2637,8 @@ export class HiveManager {
     root: string,
     semanticMemory: boolean,
     knowledgeGraph: boolean,
-    kgCliPath?: string
+    kgCliPath?: string,
+    nuriaMcp = false
   ): string {
     // Native-separator path helpers — see the 🪟 note above.
     const inDir = (...parts: string[]): string => join(dir, ...parts);
@@ -2675,7 +2687,12 @@ export class HiveManager {
     const secretsSentence = secretCmd
       ? ` A key or secret saved in Settings works at once, with no restart: \`${secretCmd} list\` names them, and \`${secretCmd} run NAME -- <command>\` runs the command with NAME set in its environment. Never print a key.`
       : '';
-    const capabilitiesLine = `CAPABILITIES: your skills are in ${inDir('.claude', 'skills')}. Read ${inDir('.claude', 'skills', 'capabilities', 'SKILL.md')} once (or run /capabilities): it lists what you can do and how to call it. The date skills (/today, /lastWeek, /last30Days, /lastQuarter and more) resolve any time window; use them for time scoped work instead of computing dates by hand. \`md-models\` lists the engines and their models, and which are installed and signed in here; run it before you name a provider or a model. Integrations go through the loopback broker: MD_BROKER_URL and MD_BROKER_TOKEN are in your environment; the port changes when the app restarts, so if a call is refused load the current url and token from $AGENT_DIR/.broker into variables, never printing them: what a command prints stays in your transcript. Without either, ask god.${secretsSentence}`;
+    // "Entrar com a Nuria" (design §4): only an agent the person granted the
+    // Nuria MCP is told about it (Claude engine, stage 1).
+    const nuriaMcpSentence = nuriaMcp
+      ? ' NURIA: the `munder-nuria` MCP server reads the person\'s Nuria account (helpdesk tickets, atendimentos, knowledge base, catalog, surveys) with read access only. It holds end customers\' personal data: use what a task needs, never copy it anywhere else, and never ask for or handle a Nuria token; if it says the session ended or Nuria is offline, tell the person.'
+      : '';
+    const capabilitiesLine = `CAPABILITIES: your skills are in ${inDir('.claude', 'skills')}. Read ${inDir('.claude', 'skills', 'capabilities', 'SKILL.md')} once (or run /capabilities): it lists what you can do and how to call it. The date skills (/today, /lastWeek, /last30Days, /lastQuarter and more) resolve any time window; use them for time scoped work instead of computing dates by hand. \`md-models\` lists the engines and their models, and which are installed and signed in here; run it before you name a provider or a model. Integrations go through the loopback broker: MD_BROKER_URL and MD_BROKER_TOKEN are in your environment; the port changes when the app restarts, so if a call is refused load the current url and token from $AGENT_DIR/.broker into variables, never printing them: what a command prints stays in your transcript. Without either, ask god.${secretsSentence}${nuriaMcpSentence}`;
     // 0.5.8: what is live for this agent at its start, never a key (shared/integrationList.ts).
     let integrationsLine = '';
     if (this._integrationsNow) {

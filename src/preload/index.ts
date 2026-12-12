@@ -7,6 +7,8 @@ import type { CliMissingState } from '../shared/cliMissing';
 import type { CliSetupState } from '../shared/cliSetup';
 import type { LoginEvent } from '../shared/cliLogin';
 import type { EngineLoginState, EngineRow } from '../shared/engineLogin';
+import type { NuriaLang, NuriaMcpConsent, NuriaPublicState } from '../shared/nuriaAuth';
+export type { NuriaLang, NuriaMcpConsent, NuriaPublicState } from '../shared/nuriaAuth';
 import type { HireManifest } from '../shared/hire';
 import type { AvatarRecipe, CustomAvatar } from '../shared/avatars';
 import type { FloorState } from '../shared/hivePicker';
@@ -1814,6 +1816,33 @@ const api = {
   // key write only; an engine's own login keeps its own session. No value comes back.
   openRouterConnect: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('providerLogin:openrouter'),
   openRouterCancel: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('providerLogin:openrouterCancel'),
+  // "Entrar com a Nuria" (main/nuriaAuthHost.ts). The renderer only ever sees
+  // NuriaPublicState: no token, no code, no URL. It passes a language enum and
+  // nothing else; main builds and opens every address itself.
+  nuriaAuth: {
+    getState: (): Promise<NuriaPublicState | null> => ipcRenderer.invoke('nuriaAuth:getState'),
+    signIn: (lang: NuriaLang): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('nuriaAuth:signIn', { lang }),
+    retryFresh: (lang: NuriaLang): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('nuriaAuth:retryFresh', { lang }),
+    reopen: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('nuriaAuth:reopen'),
+    copyLink: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('nuriaAuth:copyLink'),
+    cancel: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('nuriaAuth:cancel'),
+    openSignup: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('nuriaAuth:openSignup'),
+    /** Confirms in main (unsaved edits, then the dialog), then tears down and relaunches. */
+    signOut: (lang: NuriaLang): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('nuriaAuth:signOut', { lang }),
+    /** The account-mismatch answer: 'useNew' tears down and relaunches as the new account. */
+    resolveMismatch: (choice: 'useNew' | 'keepOld'): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('nuriaAuth:resolveMismatch', choice),
+    /** The Nuria MCP opt-in (D4). `acceptScope`: the person accepted an unknown or broader grant. */
+    setMcpConsent: (choice: NuriaMcpConsent, acceptScope = false): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('nuriaAuth:setMcpConsent', { choice, acceptScope }),
+    /** Funnel telemetry: the door was drawn (no payload). */
+    doorShown: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('nuriaAuth:doorShown'),
+    /** The network came back (the window's `online` event): main retries a backed-off refresh. */
+    online: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('nuriaAuth:online'),
+    onState: (cb: (s: NuriaPublicState) => void): (() => void) => {
+      const h = (_e: IpcRendererEvent, s: NuriaPublicState) => cb(s);
+      ipcRenderer.on('nuriaAuth:state', h);
+      return () => { ipcRenderer.removeListener('nuriaAuth:state', h); };
+    }
+  },
   enginesList: (): Promise<EngineRow[]> => ipcRenderer.invoke('engines:list'),
   enginesRefresh: (provider?: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('engines:refresh', provider),
   engineLogin: (provider: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('engines:login', provider),

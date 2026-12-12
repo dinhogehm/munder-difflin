@@ -224,6 +224,20 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     defaultEnabled: false
   },
   {
+    // "Entrar com a Nuria" (design §4): the person's own Nuria account, read
+    // only, through the app's stdio bridge (resources/md-nuria-mcp.cjs) and the
+    // broker, which adds the session per request. It holds end customers'
+    // personal data, so it is off until a person says yes, and the agent never
+    // gets a token. Claude engine only in stage 1. hive.ts writes its command.
+    id: 'nuria',
+    label: 'Nuria',
+    // The renderer shows the localized `mcpCatalog.nuria.description`.
+    description: "Reads your Nuria account: tickets, helpdesk, knowledge base, catalog and surveys. Read only, with this app's session; the agent never sees the token. Includes your customers' personal data.",
+    spec: { command: 'node', args: ['<md-nuria-mcp>'] },
+    tier: 'secret',
+    defaultEnabled: false
+  },
+  {
     id: 'chrome-devtools',
     label: 'Chrome DevTools',
     description: 'Controls and inspects a Chrome browser: navigation, input, scripts, network and performance traces. Needs Chrome.',

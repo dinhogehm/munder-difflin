@@ -37,6 +37,7 @@ import {
   authTypeNeedsSecret
 } from '../shared/integrations';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
+import { NURIA_MCP_ROUTE, OAUTH_DISCOVERY_PATH, handleNuriaMcp, sendNuriaError, type NuriaMcpRouteDeps } from './nuriaMcpRoute';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB request-body cap
 const UPSTREAM_TIMEOUT_MS = 30_000;
@@ -114,6 +115,17 @@ export interface IntegrationBrokerDeps {
    * Absent: nothing is logged.
    */
   log?: (event: ConnectionCallEvent) => void;
+  /**
+   * The Nuria gate (main/nuriaGate.ts): false while nobody is signed in, and
+   * then `start()` binds nothing and answers `nuria_signed_out`. Absent: the
+   * broker starts as it always did.
+   */
+  mayStart?: () => boolean;
+  /**
+   * The Nuria MCP for agents (main/nuriaMcpRoute.ts): `/nuria/mcp`, with the
+   * app's Nuria token injected per request. Absent: the route is 404.
+   */
+  nuriaMcp?: NuriaMcpRouteDeps;
 }
 
 /** One call through the broker to a connection, once it has ended. Never the
@@ -158,6 +170,7 @@ export class IntegrationBroker {
   start(preferredPort = 0): Promise<{ ok: boolean; port?: number; error?: string }> {
     return new Promise((resolve) => {
       if (this.server) { resolve({ ok: true, port: this.port }); return; }
+      if (this.deps.mayStart && !this.deps.mayStart()) { resolve({ ok: false, error: 'nuria_signed_out' }); return; }
       const server = createServer((req, res) => this.handle(req, res));
       const onError = (e: Error): void => { server.off('listening', onListening); resolve({ ok: false, error: e.message }); };
       const onListening = (): void => {
@@ -258,11 +271,22 @@ export class IntegrationBroker {
     if (!isLoopback(req.socket.remoteAddress ?? '')) {
       return IntegrationBroker.sendError(res, 403, 'forbidden', 'loopback callers only');
     }
+    const rawUrl = req.url ?? '';
+    // 1a) An HTTP MCP client looking for an authorization server to run its
+    // own OAuth against: there is none here, ever (main/nuriaMcpRoute.ts).
+    if (OAUTH_DISCOVERY_PATH.test(rawUrl)) return sendNuriaError(res, 404, 'not_found', 'not found');
     // 2) Capability token.
     const cap = this.resolveCapability(IntegrationBroker.tokenFrom(req));
+    // The Nuria MCP route never answers 401 (an MCP client would start OAuth).
+    if (!cap && NURIA_MCP_ROUTE.test(rawUrl)) return sendNuriaError(res, 403, 'forbidden', 'missing or invalid capability token');
     if (!cap) return IntegrationBroker.sendError(res, 401, 'unauthorized', 'missing or invalid capability token');
 
-    const rawUrl = req.url ?? '';
+    // 2a) The Nuria MCP for agents. Who is asking is the token.
+    if (NURIA_MCP_ROUTE.test(rawUrl)) {
+      if (!this.deps.nuriaMcp) return sendNuriaError(res, 404, 'not_found', 'the Nuria MCP is not available');
+      void handleNuriaMcp(req, res, cap.workerId, this.deps.nuriaMcp).catch(() => sendNuriaError(res, 503, 'nuria_offline', 'Nuria cannot be reached right now; try again later'));
+      return;
+    }
     // 2a') 0.5.6: the keys and secrets routes. Who is asking is the token.
     const secretsRoute = /^\/secrets(?:\/(read))?\/?(?:\?[^#]*)?$/.exec(rawUrl);
     if (secretsRoute) {

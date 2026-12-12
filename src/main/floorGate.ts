@@ -129,7 +129,9 @@ export type FloorOpenReply =
   | { ok: false; refusal: FloorRefusal | 'no-spawner' | 'spawn-failed' | 'mkdir-failed'; lock?: FloorLock; detail?: string };
 
 /** The picker's two calls, and the lock release on quit. Register once. */
-export function registerFloorIpc(deps: FloorGateDeps): void {
+/** `onQuit` registers the lock release as a quit step (index.ts quitSideEffects,
+ *  which will-quit and the Nuria sign-out both run); without it, will-quit. */
+export function registerFloorIpc(deps: FloorGateDeps, onQuit: (fn: () => void) => void = (fn) => { app.on('will-quit', fn); }): void {
   ipcMain.handle('floor:probe', (_evt, paths: unknown): Array<{ path: string; state: FloorProbe; lock?: FloorLock }> => {
     const list = Array.isArray(paths) ? paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
     const ctx = ctxOf(deps);
@@ -156,7 +158,7 @@ export function registerFloorIpc(deps: FloorGateDeps): void {
   // Normal quits fire will-quit; app.exit() (changeHome, resetAll) does not,
   // and the lock left behind names our userData, which the next boot treats
   // as its own (floorLock.ts, the identity rule).
-  app.on('will-quit', () => {
+  onQuit(() => {
     const root = deps.hiveRoot();
     if (root) { try { releaseFloorLock(root, me()); } catch { /* the folder may be gone */ } }
   });
