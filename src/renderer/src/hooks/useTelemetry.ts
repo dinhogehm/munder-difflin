@@ -142,6 +142,32 @@ export function useFleetTelemetry(): FleetTelemetry {
 }
 
 /**
+ * The latest usage sample of each agent and nothing else: no sparkline, rate or
+ * breaker state to recompute on every push. For consumers that only need totals
+ * (the rail's provider spend). Backfills from the snapshot, then folds live pushes.
+ */
+export function useUsageSamples(): Record<string, AgentUsageSample> {
+  const [samples, setSamples] = useState<Record<string, AgentUsageSample>>({});
+
+  useEffect(() => {
+    let alive = true;
+    window.cth.telemetrySnapshot?.().then((snap) => {
+      if (!alive || !snap) return;
+      const next: Record<string, AgentUsageSample> = {};
+      for (const s of snap.usage ?? []) next[(s as AgentUsageSample).agentId] = s as AgentUsageSample;
+      // A live push that arrived first is newer than the snapshot.
+      setSamples((prev) => ({ ...next, ...prev }));
+    }).catch(() => { /* collector not up: no samples */ });
+    const off = window.cth.onTelemetryEvent?.((e: TelemetryEvent) => {
+      if (e.kind === 'usage') setSamples((prev) => ({ ...prev, [e.sample.agentId]: e.sample }));
+    });
+    return () => { alive = false; off?.(); };
+  }, []);
+
+  return samples;
+}
+
+/**
  * Subscribe to ONE agent's tool spans for the waterfall. Backfills from the
  * collector on mount/agent-change, then appends live `tool_result` pushes.
  */

@@ -30,6 +30,7 @@ import type { TFunction } from 'i18next';
 import { LIMIT_ENGINES, limitsView, type EngineLimits, type LimitEngine, type LimitWindow, type UsageLimitsSnapshot } from '@shared/usageLimits';
 import { ENGINE_NAME } from '@shared/engine';
 import { ClaudeCodeLogo, LimitsMark } from './LimitsLogo';
+import { publishLimits } from './limitsShared';
 import { Icon } from '../Icon';
 import { PixelButton } from '../PixelButton';
 import {
@@ -64,7 +65,7 @@ function useLimits() {
   const read = useCallback(async (isFresh: boolean, start = false) => {
     if (isFresh) { fresh.current += 1; setChecking(true); }
     // A failed read keeps the figures already here; with none, it says so.
-    await window.cth.usageLimits({ fresh: isFresh || start }).then((s) => setOwn(s), () => setOwn((was) => was ?? 'not-read'));
+    await window.cth.usageLimits({ fresh: isFresh || start }).then((s) => { publishLimits(s); setOwn(s); }, () => setOwn((was) => was ?? 'not-read'));
     if (isFresh) { fresh.current -= 1; if (fresh.current === 0) setChecking(false); }
   }, []);
 

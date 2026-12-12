@@ -2480,7 +2480,35 @@
     "added": "Added",
     "library": "Library",
     "yourTeam": "Your team",
-    "yourSkills": "Your skills"
+    "yourSkills": "Your skills",
+    "providers": {
+      "group": "Linked providers",
+      "aria": "{{provider}}, {{window}}: {{pct}}% used",
+      "ariaNoReading": "{{provider}}: linked, no usage reading",
+      "signedIn": "Signed in",
+      "keySaved": "API key saved",
+      "noReading": "No reading yet. {{provider}} shows its figures after its next reply.",
+      "keyOnly": "{{provider}} is linked by a saved API key. The app cannot read usage limits for it.",
+      "allReset": "Every window has reset since the last reading. A new figure shows after the next reply.",
+      "windowReset": "Reset",
+      "spendTitle": "Spend measured here",
+      "spendValue": "{{usd}} estimated · {{tokens}} tokens",
+      "spendNote": "The app's own measurement, since the app opened or the agent restarted, adding up each agent's current session. Not the provider's bill.",
+      "spendTokens": "{{tokens}} tokens",
+      "spendNoPrice": "The app has no price for this provider, so it only counts tokens.",
+      "spendNone": "The app has measured no spend for this provider yet.",
+      "creditTitle": "Credit available",
+      "creditNone": "No credit data",
+      "creditSubscription": "The app does not read a money balance for subscription plans. The limits above are what applies.",
+      "creditSubscriptionNoLimits": "The app does not read a money balance for subscription plans.",
+      "creditApiKey": "The app does not query the provider's balance for an API key.",
+      "creditNoSource": "The app has no source for this provider's credit.",
+      "neverUpdated": "No usage reading",
+      "failedRetry": "Click the icon to try again.",
+      "ariaStale": "reading out of date or failed",
+      "otherWindow": "Other window",
+      "openConnection": "Open connection"
+    }
   },
   "vault": {
     "kinds": {

@@ -2480,7 +2480,35 @@
     "added": "Adicionado",
     "library": "Biblioteca",
     "yourTeam": "Sua equipe",
-    "yourSkills": "Suas habilidades"
+    "yourSkills": "Suas habilidades",
+    "providers": {
+      "group": "Provedores vinculados",
+      "aria": "{{provider}}, {{window}}: {{pct}}% usado",
+      "ariaNoReading": "{{provider}}: vinculado, sem leitura de uso",
+      "signedIn": "Conectado",
+      "keySaved": "Chave de API salva",
+      "noReading": "Ainda sem leitura. {{provider}} mostra os números depois da próxima resposta.",
+      "keyOnly": "{{provider}} está vinculado por uma chave de API salva. O app não consegue ler os limites de uso dele.",
+      "allReset": "Todas as janelas já reiniciaram desde a última leitura. Um novo número aparece depois da próxima resposta.",
+      "windowReset": "Reiniciada",
+      "spendTitle": "Gasto medido aqui",
+      "spendValue": "{{usd}} estimados · {{tokens}} tokens",
+      "spendNote": "Medição do próprio app, desde que o app abriu ou o agente reiniciou, somando a sessão atual de cada agente. Não é a fatura do provedor.",
+      "spendTokens": "{{tokens}} tokens",
+      "spendNoPrice": "O app não tem preço para este provedor, então só conta tokens.",
+      "spendNone": "O app ainda não mediu gasto deste provedor.",
+      "creditTitle": "Crédito disponível",
+      "creditNone": "Sem dados de crédito",
+      "creditSubscription": "O app não lê um saldo em dinheiro para planos de assinatura. Valem os limites acima.",
+      "creditSubscriptionNoLimits": "O app não lê um saldo em dinheiro para planos de assinatura.",
+      "creditApiKey": "O app não consulta o saldo do provedor para chave de API.",
+      "creditNoSource": "O app não tem fonte para o crédito deste provedor.",
+      "neverUpdated": "Sem leitura de uso",
+      "failedRetry": "Clique no ícone para tentar de novo.",
+      "ariaStale": "leitura desatualizada ou que falhou",
+      "otherWindow": "Outra janela",
+      "openConnection": "Abrir conexão"
+    }
   },
   "vault": {
     "kinds": {

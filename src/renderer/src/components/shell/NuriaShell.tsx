@@ -9,6 +9,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StatusKind } from '../PixelBadge';
+import { RailProviders } from './RailProviders';
 
 export type ShellView = 'agents' | 'store';
 export type StoreSection = 'apps' | 'agents' | 'skills';
@@ -80,6 +81,7 @@ export function IconRail({
     }}>
       <RailButton active={view === 'agents'} label={t('shell.agents', 'Agentes')} onClick={() => onView('agents')}>{ShellIcon.chats()}</RailButton>
       <RailButton active={view === 'store'} label={t('shell.store', 'Loja')} onClick={() => onView('store')}>{ShellIcon.store()}</RailButton>
+      <RailProviders />
       <div style={{ flex: 1 }} />
       <RailButton label={listHidden ? t('fullscreenTerminal.showAgentList') : t('fullscreenTerminal.hideAgentList')} onClick={onToggleList}>{ShellIcon.sidebar()}</RailButton>
       <RailButton label={dark ? t('fullscreenTerminal.lightTheme') : t('fullscreenTerminal.darkTheme')} onClick={onToggleTheme}>{dark ? ShellIcon.sun() : ShellIcon.moon()}</RailButton>
